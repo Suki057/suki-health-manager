@@ -1459,14 +1459,6 @@
 
     /* ===== AI 饮食分析 ===== */
     .analysis-body { margin-top: 8px; }
-    .analysis-summary {
-      font-weight: 700; margin-bottom: 14px; padding: 13px 16px;
-      border-radius: 14px;
-      background: linear-gradient(180deg, #FFF8F3, #FFEFE4);
-      border: 1px solid rgba(212, 163, 115, 0.28);
-      box-shadow: 0 1px 2px rgba(61, 58, 54, 0.04);
-      color: #7A4E2E;
-    }
     .analysis-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 9px; }
     .analysis-item {
       display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px;
@@ -5001,7 +4993,6 @@
           + '<ul class="analysis-list">' + rows.join('') + '</ul>'
           + '<p class="ana-note">💡 ' + conclusion + '</p>',
         ok: ok, off: off, missing: missing,
-        summary: missing >= 2 ? '有 ' + missing + ' 餐没记录' : (off > 0 ? off + ' 餐需微调' : '三餐分配均衡'),
       };
     }
 
@@ -5029,8 +5020,9 @@
         return '<li class="analysis-item"><span class="ic">' + icon + '</span><span class="txt">' + text + '</span></li>';
       };
 
-      // ===== 一、三餐分配 =====
-      const split = buildMealSplit(log, t.kcal);
+      // ===== 一、三餐分配（记录了晚餐才显示每餐比例图）=====
+      const dinnerLogged = (log.foods || []).some(e => getEntryMeals(e).indexOf('晚餐') !== -1);
+      const split = dinnerLogged ? buildMealSplit(log, t.kcal) : null;
 
       // ===== 二、一日摄入热量与消耗 =====
       const kcalItems = [];
@@ -5116,16 +5108,10 @@
         else nutriItems.push(mk('ok', '🟢', '钠 <b>' + formatNum(t.sodium, 0) + ' mg</b>，在上限 (' + formatNum(gso.max, 0) + ' mg) 内。'));
       }
 
-      // ===== 综合结论 =====
-      const nutriSummary = badCount > 0
-        ? badCount + ' 项超标' + (warnCount ? '、' + warnCount + ' 项偏低' : '')
-        : (warnCount > 0 ? warnCount + ' 项偏低' : '全部达标');
-      const face = (badCount > 0) ? '⚠️' : ((warnCount > 0 || split.off > 0 || split.missing > 0) ? '🟡' : '✅');
-      const summary = face + ' 三餐：' + split.summary + '；热量与营养素：' + nutriSummary + '。';
-
-      el.innerHTML = '<div class="analysis-summary">' + summary + '</div>'
-        + '<div class="ana-sec"><div class="ana-sec-title">🔥 一日摄入热量与消耗</div><ul class="analysis-list">' + kcalItems.join('') + '</ul></div>'
-        + '<div class="ana-sec"><div class="ana-sec-title">🍽 三餐分配</div>' + split.html + '</div>'
+      el.innerHTML = '<div class="ana-sec"><div class="ana-sec-title">🔥 一日摄入热量与消耗</div><ul class="analysis-list">' + kcalItems.join('') + '</ul></div>'
+        + (split
+          ? '<div class="ana-sec"><div class="ana-sec-title">🍽 三餐分配</div>' + split.html + '</div>'
+          : '<div class="ana-sec"><div class="ana-sec-title">🍽 三餐分配</div><p class="empty-state">🌙 等记录完晚餐，这里会显示每餐的热量比例分配。</p></div>')
         + '<div class="ana-sec"><div class="ana-sec-title">🥗 营养素</div><ul class="analysis-list">' + nutriItems.join('') + '</ul></div>';
     }
 
