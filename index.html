@@ -1476,12 +1476,9 @@
     .analysis-item .ic { font-size: 16px; flex: none; line-height: 1.4; }
     .analysis-item .txt { font-size: 13px; line-height: 1.55; color: #3a3a3c; }
     .analysis-item .txt b { color: var(--text); }
-    /* AI 饮食分析：分区标题 + 三餐分配条 + 结论 */
+    /* AI 饮食分析：分区标题 */
     .ana-sec { margin-top: 16px; }
     .ana-sec-title { font-size: 13px; font-weight: 800; color: var(--text); margin-bottom: 9px; letter-spacing: 0.02em; }
-    .ana-meal-bar { display: flex; height: 14px; border-radius: 999px; overflow: hidden; margin-bottom: 12px; background: rgba(61, 58, 54, 0.07); }
-    .amb-seg { display: flex; align-items: center; justify-content: center; font-size: 9px; color: #fff; font-weight: 700; white-space: nowrap; overflow: hidden; }
-    .ana-note { font-size: 12.5px; color: #6B5B52; margin: 10px 0 0; line-height: 1.55; }
     .analysis-item.dim { opacity: 0.6; }
     .tag { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-right: 6px; font-weight: 700; }
     .tag.ok { background: #D9EFE3; color: #4A7A62; }
@@ -4946,84 +4943,9 @@
       };
     }
 
-    // 各进餐时段的图标 / 建议占全天热量比例 / 配色（三餐分配分析用）
+    // 各进餐时段的图标（饮食记录 / 明细表头用）
     const MEAL_ICON = { '早餐': '🌅', '午餐': '☀️', '下午茶': '🍵', '晚餐': '🌙', '宵夜': '🌜', '零食': '🍪' };
-    const MEAL_SHARE = { '早餐': 0.28, '午餐': 0.35, '下午茶': 0.07, '晚餐': 0.27, '宵夜': 0.03, '零食': 0.07 };
-    const MEAL_COLOR = { '早餐': '#E9A66B', '午餐': '#D68AA6', '下午茶': '#C3A6D8', '晚餐': '#8FB8D8', '宵夜': '#7F72A6', '零食': '#B8A88A' };
     function mealIcon(m) { return MEAL_ICON[m] || '🍽'; }
-    function mealColor(m) { return MEAL_COLOR[m] || '#B8A88A'; }
-
-    // 三餐分配：按进餐时段汇总当日饮食，返回 { html, ok, off, missing, summary }
-    function buildMealSplit(log, dayKcal) {
-      const order = getMealOptions().slice();
-      const agg = {};
-      order.forEach(m => { agg[m] = { kcal: 0, protein: 0, count: 0 }; });
-      (log.foods || []).forEach(entry => {
-        const m = getEntryMeals(entry)[0] || '零食';
-        if (!agg[m]) { agg[m] = { kcal: 0, protein: 0, count: 0 }; order.push(m); }
-        const c = computeFoodEntry(entry);
-        agg[m].kcal += c.kcal; agg[m].protein += c.protein; agg[m].count += 1;
-      });
-      const total = order.reduce((sum, m) => sum + (agg[m] ? agg[m].kcal : 0), 0) || dayKcal || 0;
-
-      // 分配条（各餐占全天热量比例）
-      let bar = '';
-      order.forEach(m => {
-        const d = agg[m];
-        if (!d || d.count === 0 || total <= 0) return;
-        const pct = d.kcal / total * 100;
-        bar += '<span class="amb-seg" style="width:' + Math.max(pct, 3).toFixed(1) + '%;background:' + mealColor(m) + '">'
-          + (pct >= 11 ? formatNum(pct, 0) + '%' : '') + '</span>';
-      });
-      if (!bar) bar = '<span class="amb-seg" style="width:100%;background:rgba(61,58,54,0.12)"></span>';
-
-      const MAIN_MEALS = ['早餐', '午餐', '晚餐'];
-      const rows = [];
-      let ok = 0, off = 0, missing = 0;
-      order.forEach(m => {
-        const d = agg[m] || { kcal: 0, protein: 0, count: 0 };
-        const isMain = MAIN_MEALS.indexOf(m) !== -1;
-        if (d.count === 0 && !isMain) return;
-        const pct = total > 0 ? d.kcal / total * 100 : 0;
-        const target = (MEAL_SHARE[m] || 0) * 100;
-        let icon = '🟢', cls = '', verdict, head;
-        if (d.count === 0) {
-          icon = '⚪'; cls = ' dim'; missing++;
-          head = mealIcon(m) + ' ' + m + ' <b>未记录</b>';
-          verdict = '这一天少了这一餐，容易在下一餐吃过量，也容易掉蛋白。';
-        } else {
-          head = mealIcon(m) + ' ' + m + ' <b>' + d.count + ' 样 · ' + formatNum(d.kcal, 0) + ' kcal</b>（蛋白 ' + formatNum(d.protein) + ' g）';
-          if (m === '宵夜') {
-            icon = '🔴'; off++;
-            verdict = '减脂期睡前 3 小时不建议进食，宵夜 ' + formatNum(d.kcal, 0) + ' kcal 更容易囤脂。';
-          } else if (pct > target + 10) {
-            icon = '🟡'; off++;
-            verdict = '占全天 ' + formatNum(pct, 0) + '%，比建议的 ' + formatNum(target, 0) + '% 偏多，这一餐可以再轻一点。';
-          } else if (pct < target - 10) {
-            icon = '🟡'; off++;
-            verdict = '占全天 ' + formatNum(pct, 0) + '%，比建议的 ' + formatNum(target, 0) + '% 偏少，可以加点主食或蛋白质。';
-          } else {
-            icon = '🟢'; ok++;
-            verdict = '占全天 ' + formatNum(pct, 0) + '%，接近建议的 ' + formatNum(target, 0) + '%，分配合理。';
-          }
-        }
-        rows.push('<li class="analysis-item' + cls + '"><span class="ic">' + icon + '</span><span class="txt">' + head + '，' + verdict + '</span></li>');
-      });
-
-      let conclusion;
-      if (missing >= 2) conclusion = '早中晚有 ' + missing + ' 餐没记录，先把三餐记全，分配分析才有意义。';
-      else if (agg['早餐'] && agg['早餐'].count === 0) conclusion = '早餐空着 —— 早餐吃够蛋白质能稳住一天的食欲，建议别跳过。';
-      else if (agg['晚餐'] && agg['晚餐'].count === 0) conclusion = '晚餐没记录 —— 如果是有意轻断食，注意全天蛋白质别掉太多；不是的话建议正常吃。';
-      else if (off > 0) conclusion = '有 ' + off + ' 餐偏离建议分配，把热量往早、午餐挪一点、晚餐清淡些，最利于减脂。';
-      else conclusion = '三餐分配均衡，节奏不错，保持这个结构。';
-
-      return {
-        html: '<div class="ana-meal-bar">' + bar + '</div>'
-          + '<ul class="analysis-list">' + rows.join('') + '</ul>'
-          + '<p class="ana-note">💡 ' + conclusion + '</p>',
-        ok: ok, off: off, missing: missing,
-      };
-    }
 
     function renderDietAnalysis() {
       const el = document.getElementById('diet-analysis');
@@ -5049,11 +4971,7 @@
         return '<li class="analysis-item"><span class="ic">' + icon + '</span><span class="txt">' + text + '</span></li>';
       };
 
-      // ===== 一、三餐分配（记录了晚餐才显示每餐比例图）=====
-      const dinnerLogged = (log.foods || []).some(e => getEntryMeals(e).indexOf('晚餐') !== -1);
-      const split = dinnerLogged ? buildMealSplit(log, t.kcal) : null;
-
-      // ===== 二、一日摄入热量与消耗 =====
+      // ===== 一、一日摄入热量（距离标准摄入）=====
       const kcalItems = [];
       {
         // 标准摄入（女性 1200 / 男性 1500，或「摄入基线」手动填写的值）
@@ -5062,10 +4980,7 @@
         const stdNum = Number(goals.kcalStd);
         const stdKcal = (isFinite(stdNum) && stdNum > 0) ? stdNum
           : (metDay ? (metDay.gender === 'male' ? 1500 : 1200) : null);
-        const dynamicBurn = Number(goals.dynamicBurn) || 0;
-        const tdeeVal = dynamicBurn || (metDay ? metDay.tdee : 0);
-
-        // ① 当日摄入热量 vs 标准摄入：距离标准摄入还差多少
+        // 当日摄入热量 vs 标准摄入：距离标准摄入还差多少
         if (stdKcal !== null) {
           if (t.kcal < stdKcal) {
             kcalItems.push(mk('warn', '🍚', '今日热量摄入 <b>' + formatNum(t.kcal, 0) + ' kcal</b>，距离标准摄入 <b>' + stdKcal + ' kcal</b> 还差 <b>' + formatNum(stdKcal - t.kcal, 0) + ' kcal</b>，建议补点主食/蛋白质，别长期低于标准🤍'));
@@ -5076,37 +4991,9 @@
           }
         }
 
-        // ② 当日实际热量缺口 vs 所需热量缺口（与「每日摄入指标」面板同一口径）
-        // 所需缺口优先读面板存档 goals.kcalGap；没有则用 动态消耗 − 摄入需求 现算
-        let needGap = Number(goals.kcalGap);
-        if (!isFinite(needGap) || needGap <= 0) {
-          const intakeMid0 = goals.kcal ? goals.kcal.mid : null;
-          if (tdeeVal > 0 && intakeMid0 !== null) needGap = Math.round(tdeeVal - intakeMid0);
-        }
-        if (tdeeVal > 0 && isFinite(needGap) && needGap > 0) {
-          const dayGap = Math.round(t.burn - t.kcal);     // 当日实际缺口 =（动态消耗 + 运动）− 摄入
-          const shortFall = Math.round(needGap - dayGap); // 距所需缺口还差多少（负数 = 已超出）
-          const gapText = dayGap < 0
-            ? '今日热量盈余 <b>' + formatNum(-dayGap, 0) + ' kcal</b>'
-            : '今日热量缺口 <b>' + formatNum(dayGap, 0) + ' kcal</b>';
-          if (shortFall <= 0) {
-            kcalItems.push(mk('ok', '🏃', gapText + '，已达到所需热量缺口 <b>' + formatNum(needGap, 0) + ' kcal</b>' + (shortFall < 0 ? '（超出 ' + formatNum(-shortFall, 0) + ' kcal）' : '') + ' ✅'));
-          } else {
-            const w = Number(weight) || 60;
-            const aerobicPerMin = Math.max(4, Math.round(w * 0.095));
-            const anaerobicPerMin = Math.max(3, Math.round(w * 0.07));
-            const minAer = Math.ceil(shortFall / aerobicPerMin);
-            const minAna = Math.ceil(shortFall / anaerobicPerMin);
-            kcalItems.push(mk('warn', '🏃', gapText + '，距离所需热量缺口 <b>' + formatNum(needGap, 0) + ' kcal</b> 还差 <b>' + formatNum(shortFall, 0) + ' kcal</b>。建议今天再做 <b>' + minAer + ' 分钟</b>有氧（快走/慢跑）或 <b>' + minAna + ' 分钟</b>无氧（力量训练），补足当日缺口需求。'));
-          }
-        } else if (tdeeVal > 0 && isFinite(needGap) && needGap <= 0) {
-          kcalItems.push(mk('ok', '⚖️', '本月所需热量缺口为 0（维持期），今日摄入贴近动态消耗即可，无需刻意制造缺口。'));
-        } else if (tdeeVal <= 0) {
-          kcalItems.push(mk('warn', '🏃', '还没有本月的动态消耗数据（可先在「代谢测试」里测一次），想制造热量缺口可以先安排 20–40 分钟快走或力量训练。'));
-        }
       }
 
-      // ===== 三、营养素 =====
+      // ===== 二、营养素 =====
       const nutriItems = [];
       if (goals.protein) {
         const gp = goals.protein;
@@ -5137,10 +5024,7 @@
         else nutriItems.push(mk('ok', '🟢', '钠 <b>' + formatNum(t.sodium, 0) + ' mg</b>，在上限 (' + formatNum(gso.max, 0) + ' mg) 内。'));
       }
 
-      el.innerHTML = '<div class="ana-sec"><div class="ana-sec-title">🔥 一日摄入热量与消耗</div><ul class="analysis-list">' + kcalItems.join('') + '</ul></div>'
-        + (split
-          ? '<div class="ana-sec"><div class="ana-sec-title">🍽 三餐分配</div>' + split.html + '</div>'
-          : '<div class="ana-sec"><div class="ana-sec-title">🍽 三餐分配</div><p class="empty-state">🌙 等记录完晚餐，这里会显示每餐的热量比例分配。</p></div>')
+      el.innerHTML = '<div class="ana-sec"><div class="ana-sec-title">🔥 一日摄入热量</div><ul class="analysis-list">' + kcalItems.join('') + '</ul></div>'
         + '<div class="ana-sec"><div class="ana-sec-title">🥗 营养素</div><ul class="analysis-list">' + nutriItems.join('') + '</ul></div>';
     }
 
