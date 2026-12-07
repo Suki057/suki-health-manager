@@ -786,14 +786,21 @@
       box-shadow: 0 1px 2px rgba(61, 58, 54, 0.03);
     }
     .diet-meal-head {
-      display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 9px 12px;
       background: linear-gradient(180deg, rgba(246, 236, 228, 0.96), rgba(252, 246, 241, 0.92));
       border-bottom: 1px solid rgba(212, 163, 115, 0.24);
     }
-    .diet-meal-head .dm-title { font-size: 12.5px; color: #9A7F6A; font-weight: 600; white-space: nowrap; }
-    .diet-meal-head .dm-title b { color: #7A4E2E; font-weight: 800; font-size: 13px; }
+    .diet-meal-head .dm-title { font-size: 13px; color: #7A4E2E; font-weight: 800; white-space: nowrap; }
+    .diet-meal-head .dm-right { display: flex; align-items: center; gap: 8px; }
     .diet-meal-head .dm-meta { font-size: 11.5px; font-weight: 700; color: #9A7F6A; white-space: nowrap; }
+    /* 时段「全部删除」：小按钮，与统计并排 */
+    .dm-del-all {
+      padding: 3px 8px; border-radius: 7px; border: 1px solid rgba(179, 83, 122, 0.35);
+      background: rgba(179, 83, 122, 0.06); color: #B3537A;
+      font-size: 11px; font-family: inherit; cursor: pointer; white-space: nowrap; line-height: 1.5;
+    }
+    .dm-del-all:active { transform: scale(0.96); }
     .diet-meal-block .table-wrap { border: none; border-radius: 0; box-shadow: none; }
     /* 8 列数据 + 行尾「⋯」按钮，手机宽度一屏放得下，不横向滚动 */
     .diet-meal-table th,
@@ -4169,18 +4176,20 @@
         sodTd.textContent = formatNum(baseVals.sodium * ratio);
       }
 
+      // 份量改为「点任意位置（失焦）即自动保存」，不再需要右边的「保存 / 取消」按钮
       const actions = tr.querySelector('.c-actions');
-      actions.innerHTML = `
-        <button class="btn small primary act-save">保存</button>
-        <button class="btn small secondary act-cancel">取消</button>`;
+      actions.innerHTML = '';
 
       input.focus();
       input.select();
       input.addEventListener('input', recalc);
 
-      actions.querySelector('.act-save').addEventListener('click', () => {
+      let committed = false;
+      function commitPortion() {
+        if (committed) return;
+        committed = true;
         const p = parseFloat(input.value);
-        if (isNaN(p) || p <= 0) return toast('请输入有效份量');
+        if (isNaN(p) || p <= 0) { toast('请输入有效份量'); renderToday(); return; }
         if (entry.custom) {
           const ratio = p / currentPortion;
           entry.kcal = round1((entry.kcal || 0) * ratio);
@@ -4204,8 +4213,9 @@
         save();
         renderToday();
         toast('已保存修改后的份量与营养');
-      });
-      actions.querySelector('.act-cancel').addEventListener('click', () => renderToday());
+      }
+      input.addEventListener('blur', commitPortion);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); input.blur(); } });
     }
 
     // ==================== 按「年月」版本化的每日摄入指标 ====================
@@ -4797,12 +4807,31 @@
         block.className = 'diet-meal-block';
         block.dataset.meal = groupMeal;
         block.innerHTML = '<div class="diet-meal-head">'
-          + '<span class="dm-title">进餐时段：<b>' + mealIcon(groupMeal) + ' ' + escapeHtml(groupMeal) + '</b></span>'
+          + '<span class="dm-title">' + mealIcon(groupMeal) + ' ' + escapeHtml(groupMeal) + '</span>'
+          + '<span class="dm-right">'
           + '<span class="dm-meta">' + entries.length + ' 样 · ' + formatNum(mealKcal, 0) + ' kcal</span>'
+          + '<button type="button" class="dm-del-all" title="删除「' + escapeHtml(groupMeal) + '」时段全部记录">全部删除</button>'
+          + '</span>'
           + '</div>'
           + '<div class="table-wrap"><table class="diet-meal-table"><thead><tr>'
           + '<th>食物</th><th>份量</th><th>热量</th><th>蛋白质</th><th>脂肪</th><th>碳水</th><th>糖</th><th>钠</th><th></th>'
           + '</tr></thead><tbody></tbody></table></div>';
+        // 全部删除：确认弹窗 → 该时段记录整组进回收站（可恢复）
+        block.querySelector('.dm-del-all').addEventListener('click', async () => {
+          const ok = await confirmDialog('确定删除「' + mealIcon(groupMeal) + ' ' + groupMeal + '」时段的全部 ' + entries.length + ' 条记录吗？将移入回收站，7 天内可恢复。');
+          if (!ok) return;
+          const ids = entries.map(e => e.id);
+          const day = getCurrentDate();
+          const current = state.logs[day];
+          if (!current || !Array.isArray(current.foods)) return;
+          const removed = current.foods.filter(f => ids.indexOf(f.id) !== -1);
+          if (!removed.length) return;
+          pushToTrash({ type: 'meal-group', date: day, meal: groupMeal, foods: JSON.parse(JSON.stringify(removed)) });
+          current.foods = current.foods.filter(f => ids.indexOf(f.id) === -1);
+          save();
+          renderToday();
+          toast('「' + groupMeal + '」时段 ' + removed.length + ' 条记录已移入回收站');
+        });
         const tbody = block.querySelector('tbody');
         entries.forEach(entry => {
         const c = computeFoodEntry(entry);
@@ -6686,6 +6715,9 @@
           const bodyHas = rec.body && Object.values(rec.body).some(v => v !== null && v !== undefined);
           typeLabel = '每日记录';
           summary = item.date + ' · 饮食 ' + foodsN + ' 项 / 运动 ' + exN + ' 项 / 身材 ' + (bodyHas ? '有' : '无');
+        } else if (type === 'meal-group') {
+          typeLabel = '时段饮食';
+          summary = item.date + ' · ' + escapeHtml(item.meal || '') + ' 时段 ' + (item.foods || []).length + ' 条';
         } else if (type === 'food') {
           typeLabel = '食物';
           summary = escapeHtml(item.food.name) + ' · ' + formatNum(item.food.kcal) + ' kcal';
@@ -6737,6 +6769,24 @@
       const item = state.trash[index];
       if (!item) return;
       const type = item.type || 'record';
+      if (type === 'meal-group') {
+        // 只把该时段的饮食合并回原日期，不覆盖当天其它记录；按 id 去重避免重复
+        const day = item.date;
+        if (!state.logs[day]) state.logs[day] = { foods: [], exercises: [] };
+        if (!Array.isArray(state.logs[day].foods)) state.logs[day].foods = [];
+        const exist = new Set(state.logs[day].foods.map(f => f.id));
+        let added = 0;
+        (item.foods || []).forEach(f => {
+          if (!exist.has(f.id)) { state.logs[day].foods.push(JSON.parse(JSON.stringify(f))); exist.add(f.id); added++; }
+        });
+        state.trash.splice(index, 1);
+        save();
+        renderTrash();
+        renderStats();
+        renderToday();
+        toast((item.meal || '该时段') + '的 ' + added + ' 条饮食已恢复到 ' + day);
+        return;
+      }
       if (type === 'record') {
         const day = item.date;
         if (logHasContent(state.logs[day])) {
@@ -6816,6 +6866,7 @@
       if (!item) return;
       const type = item.type || 'record';
       const label = type === 'record' ? (item.date + ' 的记录')
+        : type === 'meal-group' ? (item.date + ' ' + (item.meal || '') + ' 时段的饮食记录')
         : type === 'body' ? (item.date + ' 的身材记录')
         : type === 'food' ? ('食物「' + item.food.name + '」')
         : type === 'exercise' ? ('运动「' + item.exercise.name + '」')
