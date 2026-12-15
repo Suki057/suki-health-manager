@@ -1051,6 +1051,7 @@
     }
     .recipe-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .recipe-card-name { font-size: 16px; font-weight: 700; color: #5A3A42; flex: 1 1 auto; }
+    .recipe-card-kcal { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #b3537a; background: rgba(214,138,166,0.12); border-radius: 999px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
     .recipe-card-nutri { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 9px; font-size: 12.5px; color: #7A4E2E; }
     .recipe-card-nutri b { color: #b3537a; font-variant-numeric: tabular-nums; }
     .recipe-card-foods { margin-top: 7px; font-size: 12px; color: #8a7f76; line-height: 1.5; }
@@ -1805,7 +1806,7 @@
       </details>
 
       <details class="panel section-details" id="body-trend-collapse" open data-page-node-id="bodyTrendPanel">
-        <summary data-page-node-id="bodyTrendSummary">📈 数据趋势 <small>从第一条记录到最后一条 · 点击展开 / 收起</small></summary>
+        <summary data-page-node-id="bodyTrendSummary">📈 数据趋势</summary>
         <div class="row" style="margin:10px 0 6px;gap:10px;align-items:center;flex-wrap:wrap;" data-page-node-id="bodyTrendToolbar">
           <div class="field small" style="margin:0;" data-page-node-id="bodyTrendField">
             <label style="display:none" data-page-node-id="bodyTrendLbl">趋势指标</label>
@@ -1818,6 +1819,9 @@
               <option value="bicep" data-page-node-id="bodyTrendBicep">上臂围「cm」</option>
               <option value="chest" data-page-node-id="bodyTrendChest">胸围「cm」</option>
             </select>
+          </div>
+          <div class="field small" style="margin:0;">
+            <select id="body-trend-year" style="font-size:12px;padding:5px 9px;border-radius:9px;"><option value="all">全部年份</option></select>
           </div>
         </div>
         <div id="body-trend-chart" class="body-trend-chart" data-page-node-id="bodyTrendChart"></div>
@@ -2463,13 +2467,13 @@
   <div id="recipe-modal" class="modal-overlay" style="display:none" data-page-node-id="recipeModal">
     <div class="modal-box">
       <h3 id="recipeModalTitle" data-page-node-id="recipeModalTitle">食谱</h3>
-      <div class="field" style="margin-top:10px;">
+      <div class="field" id="recipe-name-wrap" style="margin-top:10px;">
         <label>输入菜名</label>
         <input type="text" id="recipe-name" placeholder="例如：番茄炒蛋" autocomplete="off" />
       </div>
       <div class="field" style="margin-top:12px;">
         <label>食物选择</label>
-        <p class="hint" style="margin:4px 0 0;">输入食物名称，从食物库里选择读取营养数据；选中一份后会自动出现下一行继续添加。</p>
+        <p class="hint" id="recipe-food-hint" style="margin:4px 0 0;">输入食物名称，从食物库里选择读取营养数据；选中一份后会自动出现下一行继续添加。</p>
       </div>
       <div id="recipe-rows" class="recipe-rows"></div>
       <button type="button" class="recipe-add-food" id="recipe-add-food-btn">＋ 添加食物</button>
@@ -4900,6 +4904,20 @@
         const entry = __dietRowEntry;
         closeModal('diet-row-modal');
         if (!entry) return;
+        // 来自食谱库的菜：改用食谱同款弹窗逐项改食材克重，确定后只更新这一餐这条记录
+        const recipes = state.recipes || [];
+        const r = entry.recipeId
+          ? recipes.find(x => x.id === entry.recipeId)
+          : recipes.find(x => String(x.name || '').trim() === String(entry.name || '').trim());
+        if (r || (entry.recipeItems && entry.recipeItems.length)) {
+          openRecipeModal(r || { name: entry.name, items: [] }, {
+            mode: 'entry',
+            entry: entry,
+            items: entry.recipeItems || (r ? r.items : null)
+          });
+          return;
+        }
+        // 普通食物仍是原来的行内份量编辑
         const row = (__dietRowTr && __dietRowTr.isConnected) ? __dietRowTr
           : document.querySelector('#diet-meal-list tr[data-entry-id="' + entry.id + '"]');
         if (row) enterDietEdit(row, entry);
@@ -5950,6 +5968,8 @@
       document.getElementById('body-cal-metric').addEventListener('change', renderBodyStats);
       const trendSel = document.getElementById('body-trend-metric');
       if (trendSel) trendSel.addEventListener('change', renderBodyTrendChart);
+      const trendYearSel = document.getElementById('body-trend-year');
+      if (trendYearSel) trendYearSel.addEventListener('change', renderBodyTrendChart);
     }
     // 回到今天：把查看月份重置为当前月，联动运动日历与热量记录
     function backToTodayRange() {
@@ -7127,9 +7147,24 @@
       const isCombo = metric === 'combo';
       const keys = isCombo ? ['weight', 'bodyFat'] : [metric];
       // 取全部有身材记录的日期，升序（第一条 -> 最后一条）
-      const days = Object.keys(state.logs || {})
+      const allDays = Object.keys(state.logs || {})
         .filter(d => state.logs[d] && state.logs[d].body)
         .sort();
+      // 年份筛选：默认「全部年份」；选某年只画该年的数据折线
+      const yearSel = document.getElementById('body-trend-year');
+      if (yearSel) {
+        const years = Array.from(new Set(allDays.map(d => d.slice(0, 4)))).sort().reverse();
+        const prev = yearSel.value || 'all';
+        const sig = years.join(',');
+        if (yearSel.dataset.years !== sig) {
+          yearSel.innerHTML = '<option value="all">全部年份</option>'
+            + years.map(y => '<option value="' + y + '">' + y + ' 年</option>').join('');
+          yearSel.dataset.years = sig;
+        }
+        yearSel.value = (prev === 'all' || years.indexOf(prev) !== -1) ? prev : 'all';
+      }
+      const trendYear = yearSel ? yearSel.value : 'all';
+      const days = trendYear === 'all' ? allDays : allDays.filter(d => d.indexOf(trendYear + '-') === 0);
       const series = keys.map(key => ({
         key: key,
         label: isCombo
@@ -8126,6 +8161,8 @@
     let recipeRowSeq = 0;
     let recipeEditingId = null;      // 正在编辑的食谱 id，新增为 null
     let recipeUseId = null;          // 正在使用的食谱 id
+    let recipeModalMode = 'library'; // library=食谱库新增/编辑；entry=饮食明细单条记录编辑（不写回食谱库）
+    let entryRecipeTarget = null;    // entry 模式下正在编辑的那条饮食记录
     let recipeUseMeals = [];         // 使用弹窗里选中的进餐时段
 
     // 计算单条食谱食材的营养（按所选份量占基准的比例缩放）
@@ -8240,16 +8277,32 @@
       return t;
     }
 
-    function openRecipeModal(recipe) {
-      recipeEditingId = recipe ? recipe.id : null;
+    function openRecipeModal(recipe, opts) {
+      opts = opts || {};
+      recipeModalMode = opts.mode === 'entry' ? 'entry' : 'library';
+      entryRecipeTarget = recipeModalMode === 'entry' ? (opts.entry || null) : null;
+      recipeEditingId = (recipeModalMode === 'library' && recipe) ? recipe.id : null;
+      const isEntry = recipeModalMode === 'entry';
       const title = document.getElementById('recipeModalTitle');
-      if (title) title.textContent = recipe ? '编辑食谱' : '食谱';
+      if (title) title.textContent = isEntry
+        ? ('编辑这一餐 · ' + ((recipe && recipe.name) || (entryRecipeTarget && entryRecipeTarget.name) || '这道菜'))
+        : (recipe ? '编辑食谱' : '食谱');
+      const nameWrap = document.getElementById('recipe-name-wrap');
+      if (nameWrap) nameWrap.style.display = isEntry ? 'none' : '';
+      const foodHint = document.getElementById('recipe-food-hint');
+      if (foodHint) foodHint.textContent = isEntry
+        ? '修改各食材克重，确定后只更新这一餐这条记录，不影响食谱库。'
+        : '输入食物名称，从食物库里选择读取营养数据；选中一份后会自动出现下一行继续添加。';
+      const saveBtn = document.getElementById('recipe-save');
+      if (saveBtn) saveBtn.textContent = isEntry ? '确定' : '确定食谱';
       document.getElementById('recipe-name').value = recipe ? (recipe.name || '') : '';
+      // entry 模式优先回填这条记录自己存过的食材克重（entry.recipeItems），否则用食谱库的食材
+      const srcItems = (isEntry && opts.items) ? opts.items : (recipe && recipe.items);
       const rows = document.getElementById('recipe-rows');
       rows.innerHTML = '';
       recipeRowSeq = 0;
-      if (recipe && recipe.items && recipe.items.length) {
-        recipe.items.forEach(it => {
+      if (srcItems && srcItems.length) {
+        srcItems.forEach(it => {
           const food = state.foods.find(f => f.id === it.foodId);
           addRecipeRow({
             foodId: it.foodId,
@@ -8262,7 +8315,7 @@
         addRecipeRow();
       }
       // 编辑模式：立即显示当前营养合计；改任意 g 数时下方预览会随之更新
-      if (recipe && recipe.items && recipe.items.length) {
+      if (srcItems && srcItems.length) {
         updateRecipePreview();
       } else {
         const box = document.getElementById('recipe-nutri-preview');
@@ -8285,6 +8338,8 @@
         if (!Array.isArray(foods)) return;
         foods.forEach(entry => {
           if (!entry || !entry.custom) return;
+          // 已在饮食明细里单独改过食材克重的记录保持独立，不再被食谱库改动覆盖
+          if (entry.recipeItems && entry.recipeItems.length) return;
           const byId = !!entry.recipeId && entry.recipeId === recipe.id;
           const byName = !entry.recipeId && !!oldName && String(entry.name || '').trim() === String(oldName).trim();
           if (!byId && !byName) return;
@@ -8298,8 +8353,32 @@
       return n;
     }
 
+    // 饮食明细单条记录编辑：只更新这一餐这条记录的营养，绝不写回食谱库
+    function saveEntryRecipe() {
+      const entry = entryRecipeTarget;
+      if (!entry) { closeModal('recipe-modal'); return; }
+      const items = collectRecipeItems();
+      if (!items.length) return toast('请至少选择一种食物');
+      const t = computeRecipeTotals({ items: items });
+      // 保留原记录的份数倍数（如 1份 / 2份）：营养 = 新食材合计 × 倍数
+      const portions = parseNumFromPortion(entry.portionRaw) || 1;
+      ['kcal', 'protein', 'fat', 'carbs', 'sugar', 'sodium'].forEach(k => {
+        entry[k] = round1((t[k] || 0) * portions);
+      });
+      // 存下这条记录专属的食材克重：此后食谱库再改也不会覆盖它
+      entry.recipeItems = items;
+      entry.custom = true;
+      save();
+      if (typeof renderToday === 'function') renderToday();
+      closeModal('recipe-modal');
+      toast('已更新这一餐的热量与营养（食谱库未改动）');
+      entryRecipeTarget = null;
+      recipeModalMode = 'library';
+    }
+
     // 「确定食谱」：保存到食谱库（新增或编辑）
     function saveRecipe() {
+      if (recipeModalMode === 'entry') return saveEntryRecipe();
       const name = document.getElementById('recipe-name').value.trim();
       if (!name) return toast('请输入菜名');
       const items = collectRecipeItems();
@@ -8324,8 +8403,8 @@
       recipeEditingId = null;
     }
 
-    function recipeNutriLine(recipe) {
-      const t = computeRecipeTotals(recipe);
+    function recipeNutriLine(recipe, totals) {
+      const t = totals || computeRecipeTotals(recipe);
       return '碳水 <b>' + formatNum(t.carbs) + 'g</b> · 蛋白质 <b>' + formatNum(t.protein)
         + 'g</b> · 脂肪 <b>' + formatNum(t.fat) + 'g</b> · 钠 <b>' + formatNum(t.sodium, 0) + 'mg</b>';
     }
@@ -8338,13 +8417,15 @@
         return;
       }
       box.innerHTML = state.recipes.map(r => {
+        const totals = computeRecipeTotals(r);
         const foodNames = (r.items || []).map(it => {
           const f = state.foods.find(x => x.id === it.foodId);
           return (f ? f.name : '（已删除）') + ' ' + (it.portionRaw || '');
         }).join('、');
         return '<div class="recipe-card" data-id="' + escapeHtml(r.id) + '">'
-          + '<div class="recipe-card-head"><span class="recipe-card-name">🍲 ' + escapeHtml(r.name) + '</span></div>'
-          + '<div class="recipe-card-nutri">' + recipeNutriLine(r) + '</div>'
+          + '<div class="recipe-card-head"><span class="recipe-card-name">🍲 ' + escapeHtml(r.name)
+          + '</span><span class="recipe-card-kcal">' + formatNum(totals.kcal, 0) + ' kcal</span></div>'
+          + '<div class="recipe-card-nutri">' + recipeNutriLine(r, totals) + '</div>'
           + '<div class="recipe-card-foods">' + escapeHtml(foodNames) + '</div>'
           + '<div class="recipe-card-actions">'
           + '<button type="button" class="recipe-mini-btn recipe-use" data-id="' + escapeHtml(r.id) + '">使用它</button>'
