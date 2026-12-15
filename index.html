@@ -1440,6 +1440,8 @@
     .result-value { display: block; font-size: 24px; font-weight: 700; color: var(--text); line-height: 1.2; }
     .result-unit { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
     .empty-state { color: var(--muted); text-align: center; padding: 26px; font-size: 14px; }
+    .body-trend-stack { display: flex; flex-direction: column; gap: 14px; }
+    .body-trend-card { border: 1px solid var(--line, #EDE6DE); border-radius: 14px; padding: 10px 6px 4px; background: var(--panel, #FFFCF7); }
     .hint { color: var(--muted); font-size: 13px; margin: 6px 0 16px; }
     .toast {
       position: fixed;
@@ -1808,7 +1810,7 @@
           <div class="field small" style="margin:0;" data-page-node-id="bodyTrendField">
             <label style="display:none" data-page-node-id="bodyTrendLbl">趋势指标</label>
             <select id="body-trend-metric" style="font-size:12px;padding:5px 9px;border-radius:9px;" data-page-node-id="bodyTrendSel">
-              <option value="combo" data-page-node-id="bodyTrendCombo">体重&amp;体脂「kg&amp;%」</option>
+              <option value="combo" data-page-node-id="bodyTrendCombo">体重、体脂（分开显示）</option>
               <option value="calf" data-page-node-id="bodyTrendCalf">小腿围「cm」</option>
               <option value="thigh" data-page-node-id="bodyTrendThigh">大腿围「cm」</option>
               <option value="waist" data-page-node-id="bodyTrendWaist">腰围「cm」</option>
@@ -7079,6 +7081,44 @@
 
     // 身材记录页「数据趋势」折线图：展示从第一条到最后一条记录的变化
     // 指标与日期记录的下拉一致；combo=体重+体脂双线双轴，其余为单指标单线
+    // 单条指标趋势图：独立 Y 轴，返回一段 SVG
+    function buildSingleTrendSvg(s, axisDays) {
+      const W = 680, H = 232, padL = 54, padR = 22, padT = 36, padB = 40;
+      const dataX0 = padL + 12, dataX1 = W - padR - 8;
+      const xOf = date => axisDays.length <= 1 ? (dataX0 + dataX1) / 2
+        : dataX0 + (dataX1 - dataX0) * (axisDays.indexOf(date) / (axisDays.length - 1));
+      let min = Math.min(...s.points.map(p => p.value)), max = Math.max(...s.points.map(p => p.value));
+      if (min === max) { min -= 1; max += 1; }
+      const pad = (max - min) * 0.12;
+      const lo = min - pad, hi = max + pad;
+      const yOf = v => padT + (H - padT - padB) * (1 - (v - lo) / (hi - lo));
+      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;">`;
+      // 标题（色点 + 名称）
+      svg += `<circle cx="${padL - 12}" cy="16" r="4" fill="${s.color}" />`;
+      svg += `<text x="${padL}" y="20" font-size="13" font-weight="600" fill="#3D3A36">${s.label}</text>`;
+      // 网格 + 左 Y 轴刻度
+      [0, 0.5, 1].forEach(f => {
+        const v = lo + (hi - lo) * f, y = yOf(v);
+        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2DCD6" stroke-width="1" />`;
+        svg += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8A817C">${formatNum(v, 1)}</text>`;
+      });
+      // X 轴日期：首 / 中 / 尾三点
+      [0, Math.floor((axisDays.length - 1) / 2), axisDays.length - 1].forEach(i => {
+        svg += `<text x="${xOf(axisDays[i])}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#8A817C">${axisDays[i].slice(5)}</text>`;
+      });
+      // 折线 + 每个数据点圆点 + 首尾数值标注
+      const ptsStr = s.points.map(p => `${xOf(p.date)},${yOf(p.value)}`).join(' ');
+      svg += `<polyline points="${ptsStr}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />`;
+      s.points.forEach(p => {
+        svg += `<circle cx="${xOf(p.date)}" cy="${yOf(p.value)}" r="3.6" fill="#FFF9F2" stroke="${s.color}" stroke-width="2" />`;
+      });
+      const first = s.points[0], last = s.points[s.points.length - 1];
+      svg += `<text x="${xOf(first.date)}" y="${yOf(first.value) - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="${s.color}">${formatNum(first.value, 1)}</text>`;
+      svg += `<text x="${xOf(last.date)}" y="${yOf(last.value) - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="${s.color}">${formatNum(last.value, 1)}</text>`;
+      svg += `</svg>`;
+      return svg;
+    }
+
     function renderBodyTrendChart() {
       const el = document.getElementById('body-trend-chart');
       if (!el) return;
@@ -7092,70 +7132,29 @@
         .sort();
       const series = keys.map(key => ({
         key: key,
-        label: BODY_LABELS[key] || key,
+        label: isCombo
+          ? (key === 'weight' ? '体重趋势 (kg)' : '体脂率趋势 (%)')
+          : (BODY_LABELS[key] || key),
         color: key === 'bodyFat' ? '#8FB0CB' : '#D68AA6',
         points: days.map(d => {
-          const raw = state.logs[d].body[key];
+          const raw = (state.logs[d].body || {})[key];
           const v = Number(raw);
           return (raw !== undefined && raw !== null && raw !== '' && !Number.isNaN(v)) ? { date: d, value: v } : null;
         }).filter(Boolean)
-      })).filter(s => s.points.length);
-      const total = series.reduce((a, s) => a + s.points.length, 0);
-      if (total < 2) {
+      }));
+      const usable = series.filter(s => s.points.length);
+      if (!usable.some(s => s.points.length >= 2)) {
         el.innerHTML = '<p class="empty-state">数据不足，至少需要 2 条记录才能绘制趋势图。</p>';
         return;
       }
-      const W = 680, H = 300, padL = 54, padR = isCombo ? 54 : 20, padT = 40, padB = 46;
-      const dataX0 = padL + 12, dataX1 = W - padR - 8;
-      // X 轴用日期序号等距排列（无记录的日期不占位），与"从开始到最后一个数据"一致
-      const axisDays = days.filter(d => series.some(s => s.points.some(p => p.date === d)));
-      const xOf = date => axisDays.length <= 1 ? (dataX0 + dataX1) / 2
-        : dataX0 + (dataX1 - dataX0) * (axisDays.indexOf(date) / (axisDays.length - 1));
-      // 每条线各自的 Y 范围（combo 双轴互不干扰）
-      series.forEach(s => {
-        let min = Math.min(...s.points.map(p => p.value)), max = Math.max(...s.points.map(p => p.value));
-        if (min === max) { min -= 1; max += 1; }
-        const pad = (max - min) * 0.12;
-        s.min = min - pad; s.max = max + pad;
-        s.yOf = v => padT + (H - padT - padB) * (1 - (v - s.min) / (s.max - s.min));
-      });
-      let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block;">`;
-      // 网格 + 左右 Y 轴刻度（combo 左=体重 右=体脂）
-      const g = series[0];
-      [0, 0.5, 1].forEach(f => {
-        const v = g.min + (g.max - g.min) * f, y = g.yOf(v);
-        svg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#E2DCD6" stroke-width="1" />`;
-        svg += `<text x="${padL - 10}" y="${y + 4}" text-anchor="end" font-size="11" fill="#8A817C">${formatNum(v, 1)}</text>`;
-        if (isCombo && series[1]) {
-          const s2 = series[1], v2 = s2.min + (s2.max - s2.min) * f, y2 = s2.yOf(v2);
-          svg += `<text x="${W - padR + 10}" y="${y2 + 4}" text-anchor="start" font-size="11" fill="#8FB0CB">${formatNum(v2, 1)}</text>`;
+      // 两张图共用同一套 X 轴日期，便于对比
+      const axisDays = days.filter(d => usable.some(s => s.points.some(p => p.date === d)));
+      el.innerHTML = '<div class="body-trend-stack">' + usable.map(s => {
+        if (s.points.length < 2) {
+          return `<div class="body-trend-card"><p class="empty-state">${s.label}：数据不足（至少 2 条记录）</p></div>`;
         }
-      });
-      // X 轴日期：首 / 中 / 尾三点
-      [0, Math.floor((axisDays.length - 1) / 2), axisDays.length - 1].forEach(i => {
-        svg += `<text x="${xOf(axisDays[i])}" y="${H - 14}" text-anchor="middle" font-size="11" fill="#8A817C">${axisDays[i].slice(5)}</text>`;
-      });
-      // 折线 + 每个数据点圆点 + 首尾数值标注
-      series.forEach(s => {
-        const ptsStr = s.points.map(p => `${xOf(p.date)},${s.yOf(p.value)}`).join(' ');
-        svg += `<polyline points="${ptsStr}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />`;
-        s.points.forEach(p => {
-          svg += `<circle cx="${xOf(p.date)}" cy="${s.yOf(p.value)}" r="3.6" fill="#FFF9F2" stroke="${s.color}" stroke-width="2" />`;
-        });
-        const first = s.points[0], last = s.points[s.points.length - 1];
-        svg += `<text x="${xOf(first.date)}" y="${s.yOf(first.value) - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="${s.color}">${formatNum(first.value, 1)}</text>`;
-        svg += `<text x="${xOf(last.date)}" y="${s.yOf(last.value) - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="${s.color}">${formatNum(last.value, 1)}</text>`;
-      });
-      // 图例
-      let lx = padL;
-      series.forEach(s => {
-        svg += `<line x1="${lx}" y1="16" x2="${lx + 18}" y2="16" stroke="${s.color}" stroke-width="2.5" />`;
-        svg += `<circle cx="${lx + 9}" cy="16" r="3.4" fill="#FFF9F2" stroke="${s.color}" stroke-width="2" />`;
-        svg += `<text x="${lx + 24}" y="20" font-size="11" fill="#3D3A36">${s.label}</text>`;
-        lx += 24 + String(s.label).length * 13 + 24;
-      });
-      svg += `</svg>`;
-      el.innerHTML = svg;
+        return `<div class="body-trend-card">${buildSingleTrendSvg(s, axisDays)}</div>`;
+      }).join('') + '</div>';
     }
 
     // ==================== 数据管理 ====================
