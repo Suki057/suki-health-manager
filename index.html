@@ -1069,6 +1069,8 @@
     .recipe-nutri-preview { margin-top: 10px; padding: 11px 13px; border-radius: 12px; background: rgba(246,236,228,0.7); font-size: 13px; color: #7A4E2E; line-height: 1.6; }
     .recipe-nutri-preview b { color: #b3537a; font-variant-numeric: tabular-nums; }
     #recipe-modal .modal-box { max-height: min(680px, 88vh); }
+    /* 使用食谱弹窗：日期框占满所在字段宽度，左右与文字对齐、不溢出板块 */
+    #recipe-use-date { display: block; width: 100%; max-width: 100%; box-sizing: border-box; }
     /* 使用食谱弹窗：餐次多选按钮 */
     .recipe-use-meals { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
     .recipe-use-chip { border: 1px solid rgba(214,138,166,0.4); border-radius: 999px; background: rgba(255,255,255,0.5); color: #7a3b5b; font-size: 13px; font-weight: 600; padding: 7px 14px; cursor: pointer; }
@@ -2439,7 +2441,7 @@
   <!-- 食谱库：新增 / 编辑食谱 -->
   <div id="recipe-modal" class="modal-overlay" style="display:none" data-page-node-id="recipeModal">
     <div class="modal-box">
-      <h3 data-page-node-id="recipeModalTitle">食谱</h3>
+      <h3 id="recipeModalTitle" data-page-node-id="recipeModalTitle">食谱</h3>
       <div class="field" style="margin-top:10px;">
         <label>输入菜名</label>
         <input type="text" id="recipe-name" placeholder="例如：番茄炒蛋" autocomplete="off" />
@@ -2452,11 +2454,7 @@
       <button type="button" class="recipe-add-food" id="recipe-add-food-btn">＋ 添加食物</button>
       <div id="recipe-nutri-preview" class="recipe-nutri-preview" style="display:none;"></div>
       <div class="modal-actions" style="margin-top:16px; justify-content:flex-end;">
-        <button type="button" class="btn secondary" id="recipe-modal-cancel">取消</button>
-        <button type="button" class="btn primary" id="recipe-food-done">确定</button>
-      </div>
-      <div class="modal-actions" style="margin-top:10px; justify-content:flex-end;">
-        <button type="button" class="btn primary" id="recipe-save">确定（完成食谱）</button>
+        <button type="button" class="btn primary" id="recipe-save">确定食谱</button>
       </div>
     </div>
   </div>
@@ -2465,7 +2463,7 @@
   <div id="recipe-use-modal" class="modal-overlay" style="display:none" data-page-node-id="recipeUseModal">
     <div class="modal-box">
       <h3 id="recipe-use-title">使用食谱</h3>
-      <p class="hint">选择日期与进餐时段，确认后把食谱里的食材分别记入当天对应餐次。</p>
+      <p class="hint">选择日期与进餐时段，确认后把这道菜按单份记入当天对应餐次（热量与各项营养为食材之和）。</p>
       <div class="field" style="margin-top:10px;">
         <label>日期</label>
         <input type="date" id="recipe-use-date" />
@@ -8158,27 +8156,22 @@
             portionRaw: it.portionRaw || (it.portionG ? Math.round(it.portionG) + 'g' : (it.servings + '份'))
           });
         });
-        addRecipeRow();
+        // 编辑模式不再自动补空行，需要加食物时点「＋ 添加食物」
       } else {
         addRecipeRow();
       }
-      const box = document.getElementById('recipe-nutri-preview');
-      box.style.display = 'none';
-      box.innerHTML = '';
+      // 编辑模式：立即显示当前营养合计；改任意 g 数时下方预览会随之更新
+      if (recipe && recipe.items && recipe.items.length) {
+        updateRecipePreview();
+      } else {
+        const box = document.getElementById('recipe-nutri-preview');
+        box.style.display = 'none';
+        box.innerHTML = '';
+      }
       openModal('recipe-modal');
     }
 
-    // 「确定」（食物选择区）：完成菜谱编辑，展示营养合计
-    function recipeFoodDone() {
-      const items = collectRecipeItems();
-      if (!items.length) return toast('请先从下拉里选择至少一个食物');
-      const name = document.getElementById('recipe-name').value.trim();
-      if (!name) return toast('请输入菜名');
-      updateRecipePreview();
-      toast('菜谱编辑完成，已显示营养合计');
-    }
-
-    // 「确定（完成食谱）」：保存到食谱库
+    // 「确定食谱」：保存到食谱库（新增或编辑）
     function saveRecipe() {
       const name = document.getElementById('recipe-name').value.trim();
       if (!name) return toast('请输入菜名');
@@ -8254,18 +8247,17 @@
       if (!day) return toast('请选择日期');
       if (!recipeUseMeals.length) return toast('请至少选择一个进餐时段');
       if (!state.logs[day]) state.logs[day] = { foods: [], exercises: [] };
-      let n = 0;
+      // 一道菜按单份记入：食物名=菜名，份量=1份，各项营养=食材营养之和（存快照，改食谱不影响已记录）
+      const t = computeRecipeTotals(r);
       recipeUseMeals.forEach(meal => {
-        (r.items || []).forEach(it => {
-          const entry = {
-            id: generateId(), foodId: it.foodId,
-            portionG: Number(it.portionG) || 0,
-            servings: Number(it.servings) || 0,
-            portionRaw: it.portionRaw || '', meal: meal
-          };
-          mergeFoodIntoDay(state.logs[day].foods, meal, entry);
-          n++;
-        });
+        const entry = {
+          id: generateId(), custom: true, name: r.name,
+          kcal: round1(t.kcal), protein: round1(t.protein), fat: round1(t.fat),
+          carbs: round1(t.carbs), sugar: round1(t.sugar), sodium: round1(t.sodium),
+          portionRaw: '1份', meal: meal
+        };
+        // 同一餐已有同名菜则累加为多份（mergeFoodIntoDay 会合并 custom 营养与份量）
+        mergeFoodIntoDay(state.logs[day].foods, meal, entry);
       });
       save();
       // 让界面跳到所选日期，便于立刻看到结果
@@ -8275,7 +8267,7 @@
       });
       renderToday();
       closeModal('recipe-use-modal');
-      toast('已把「' + r.name + '」记入 ' + day + ' 的 ' + recipeUseMeals.join('、') + '（' + n + ' 条食材）');
+      toast('已把「' + r.name + '」按 1 份记入 ' + day + ' 的 ' + recipeUseMeals.join('、'));
     }
 
     function setupRecipes() {
@@ -8283,10 +8275,6 @@
       if (addBtn) addBtn.addEventListener('click', () => openRecipeModal(null));
       const addFoodBtn = document.getElementById('recipe-add-food-btn');
       if (addFoodBtn) addFoodBtn.addEventListener('click', () => addRecipeRow());
-      const cancel = document.getElementById('recipe-modal-cancel');
-      if (cancel) cancel.addEventListener('click', () => closeModal('recipe-modal'));
-      const foodDone = document.getElementById('recipe-food-done');
-      if (foodDone) foodDone.addEventListener('click', recipeFoodDone);
       const saveBtn = document.getElementById('recipe-save');
       if (saveBtn) saveBtn.addEventListener('click', saveRecipe);
       const useCancel = document.getElementById('recipe-use-cancel');
