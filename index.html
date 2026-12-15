@@ -941,7 +941,7 @@
     }
     .form-actions { grid-column: 1 / -1; display: flex; gap: 10px; justify-content: flex-start; margin-top: 4px; }
     /* 每日摄入指标：蛋白质/碳水/脂肪 并排一行，三个框等分整行宽度、高度与「糖」框一致（38px）；
-       糖 / 钠含量为固定区间、不需要填写（糖框 108px、钠框 144px） */
+       糖 / 钠含量 / 油用量为固定参考值、不需要填写，三项三等分整行宽度 */
     .goal-nutrient-grid { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 12px; }
     .goal-row { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: flex-start; gap: 12px 14px; }
     .goal-row .field { min-width: 0; flex: 0 0 auto; }
@@ -953,9 +953,10 @@
     /* 标签文字在方框正上方居中（中上位置），与方框水平对齐 */
     .goal-row-a .field label { display: block; text-align: center; }
     .goal-row-a .field input { width: 100%; font-size: 13px; padding: 0 4px; }
-    /* 糖 / 钠含量：标签同样落在方框正上方的中上位置、水平居中（与蛋白质/碳水/脂肪一致） */
-    .goal-row-b .field { display: flex; flex-direction: column; align-items: center; }
-    .goal-row-b .field label { display: block; text-align: center; }
+    /* 糖 / 钠含量 / 油用量：三项等分整行宽度并排，标签落在方框正上方居中（与蛋白质/碳水/脂肪一致），不超出指标表 */
+    .goal-row-b { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; width: 100%; }
+    .goal-row-b .field { display: flex; flex-direction: column; align-items: center; width: 100%; }
+    .goal-row-b .field label { display: block; text-align: center; white-space: nowrap; }
     /* 区间值比较长（如 220-280 / 100-160）时自动缩字号，保证完整显示不被截断 */
     .goal-row .field input.goal-fit-s { font-size: 11.5px !important; letter-spacing: -0.02em; }
     .goal-row .field input.goal-fit-xs { font-size: 10.5px !important; letter-spacing: -0.04em; padding-left: 2px; padding-right: 2px; }
@@ -967,8 +968,7 @@
       font-size: 14px; font-weight: 800; letter-spacing: 0.02em;
       font-variant-numeric: tabular-nums; white-space: nowrap;
     }
-    .goal-fixed-box.fx-sugar { width: 108px; }
-    .goal-fixed-box.fx-sodium { width: 144px; }
+    .goal-row-b .goal-fixed-box { width: 100%; }
     /* 热量摄入需求 + 标准摄入热量：并排同一行、各占一半、方框底部对齐 */
     .goal-kcal-row {
       grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2056,7 +2056,8 @@
           <div class="goal-nutrient-grid" data-page-node-id="goalNutrientGrid">
             <div class="goal-row goal-row-b" data-page-node-id="goalRowB">
               <div class="field" data-page-node-id="DmU8PhftnvuP16shJ010fe"><label data-page-node-id="XEjmpWWBOaRhtlxlDDl6T6">糖 (g)</label><span class="goal-fixed-box fx-sugar" id="goal-sugar-fixed" data-page-node-id="goalSugarFixed" title="固定参考区间，不需要填写">25-50</span></div>
-              <div class="field" data-page-node-id="FXxJIiI4rREeU7MeEiRAzY"><label data-page-node-id="r4D4YgArBro2ScbSOQA1cr">钠含量 (mg)</label><span class="goal-fixed-box fx-sodium" id="goal-sodium-fixed" data-page-node-id="goalSodiumFixed" title="固定参考区间，不需要填写">2000-2300</span></div>
+              <div class="field" data-page-node-id="FXxJIiI4rREeU7MeEiRAzY"><label data-page-node-id="r4D4YgArBro2ScbSOQA1cr">钠含量 (mg)</label><span class="goal-fixed-box fx-sodium" id="goal-sodium-fixed" data-page-node-id="goalSodiumFixed" title="固定参考值，不需要填写">2000</span></div>
+              <div class="field" data-page-node-id="goalOilField"><label data-page-node-id="goalOilLabel">油用量 (g)</label><span class="goal-fixed-box fx-oil" id="goal-oil-fixed" data-page-node-id="goalOilFixed" title="固定参考区间，不需要填写">25-30</span></div>
             </div>
             <div class="goal-row goal-row-a" data-page-node-id="goalRowA">
               <div class="field" data-page-node-id="K1lyq9hbqaf4W5plOuePXl"><label data-page-node-id="nYlMAnBGfVEYq1wbd1utWl">蛋白质 (g)<span class="auto-badge" data-page-node-id="goalProteinAuto">自动</span></label><input type="text" id="goal-protein" class="auto-readonly" readonly placeholder="自动计算" title="自动计算：瘦体重 LBM × 蛋白质系数区间（减脂期见系数表；维持期整体下调 0.2）" data-page-node-id="9h2koO7kljucSrGmoxmQ8S" /></div>
@@ -4956,7 +4957,8 @@
         fat: Math.round(w * 0.8),
         carbs: Math.round(w * 3),
         sugar: '25-50',
-        sodium: '2000-2300',
+        sodium: '2000',
+        oil: '25-30',
       };
     }
 
@@ -7240,8 +7242,8 @@
 
     const GOAL_KEYS = ['kcal', 'protein', 'fat', 'carbs', 'sugar', 'sodium', 'dynamicBurn'];
     const GOAL_IDS = { kcal: 'goal-kcal', protein: 'goal-protein', fat: 'goal-fat', carbs: 'goal-carbs', dynamicBurn: 'goal-dynamic-burn' };
-    // 糖 / 钠含量：固定参考区间，界面上不给输入框
-    const GOAL_FIXED = { sugar: '25-50', sodium: '2000-2300' };
+    // 糖 / 钠含量 / 油用量：固定参考值，界面上不给输入框（钠 2000mg、油 25-30g）
+    const GOAL_FIXED = { sugar: '25-50', sodium: '2000', oil: '25-30' };
     // 三大营养素键（现在由 LBM × 系数自动算出，同样只读自动保存）
     const GOAL_INPUT_KEYS = ['protein', 'carbs', 'fat'];
     let goalSaveTimer = null;
@@ -7274,7 +7276,7 @@
     }
 
     // 保存当月目标：蛋白质/碳水/脂肪、热量摄入需求、动态消耗都读自动算出的只读框；
-    // 糖 / 钠含量固定为 25-50g、2000-2300mg（不需要用户填）
+    // 糖 / 钠含量 / 油用量固定为 25-50g、2000mg、25-30g（不需要用户填）
     function saveGoals(opts) {
       const o = opts || {};
       const ym = getCurrentGoalMonth();
@@ -7346,11 +7348,13 @@
         if (el) el.value = (g[k] !== undefined && g[k] !== null) ? g[k] : '';
       });
       fitGoalInputs();
-      // 糖 / 钠：固定区间，直接写进展示框
+      // 糖 / 钠 / 油：固定值，直接写进展示框
       const sugarEl = document.getElementById('goal-sugar-fixed');
       const sodiumEl = document.getElementById('goal-sodium-fixed');
+      const oilEl = document.getElementById('goal-oil-fixed');
       if (sugarEl) sugarEl.textContent = GOAL_FIXED.sugar;
       if (sodiumEl) sodiumEl.textContent = GOAL_FIXED.sodium;
+      if (oilEl) oilEl.textContent = GOAL_FIXED.oil;
       // 动态消耗 = 代谢测试的 TDEE，摄入需求 = TDEE − 日均脂肪缺口（两者都自动、不可手填）
       refreshAutoGoals({ noSave: true });
     }
@@ -7420,7 +7424,7 @@
 
       // 造一组初始基线与每日目标，方便直接看 AI 分析与对比效果
       state.baseline = { weight: 58, bodyFat: 27, calf: 37, thigh: 54, waist: 72, hip: 95 };
-      state.goals = { kcal: 1500, protein: 90, fat: 50, carbs: 180, sugar: '25-50', sodium: '2000-2300' };
+      state.goals = { kcal: 1500, protein: 90, fat: 50, carbs: 180, sugar: '25-50', sodium: '2000', oil: '25-30' };
     }
 
     // 图片食物表（单份）：来自 Suki 新上传的两张图（饮品 + 其他/外卖）
