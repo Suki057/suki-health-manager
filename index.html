@@ -4468,13 +4468,14 @@
           bmr = 10 * weight + 6.25 * height - 5 * age + (m.gender === 'male' ? 5 : -161);
         }
         const activity = Number(m.activity) || 1.2;
-        // 「是」= 运动单独记录：TDEE 用锁定的活动系数（切换日常活动量不再改变 TDEE）
+        // 「是」= 运动单独记录：TDEE 一律按久坐基准 1.2（不随活动量变）；
+        // 「否」= 按当前活动量。BMR 本身与活动量无关。
         const recordExercise = m.recordExercise === 'yes' ? 'yes' : 'no';
-        const fixedActivity = Number(m.fixedActivity) || 0;
-        const tdee = Number(m.tdee) || Math.round(bmr * (recordExercise === 'yes' && fixedActivity > 0 ? fixedActivity : activity));
+        const tdeeActivity = recordExercise === 'yes' ? 1.2 : activity;
+        const tdee = Number(m.tdee) || Math.round(bmr * tdeeActivity);
         return {
           bmr: Math.round(bmr), tdee: Math.round(tdee), weight, height, age, activity,
-          recordExercise, fixedActivity,
+          recordExercise,
           gender: m.gender || 'female',
           phase: m.phase === 'maintain' ? 'maintain' : 'fatloss',
           sourceYm: key
@@ -7191,12 +7192,11 @@
         const phase = Array.from(phaseEls).find(r => r.checked)?.value || 'fatloss';
         const activity = parseFloat(Array.from(activityEls).find(r => r.checked)?.value || '1.2');
         const recordExercise = Array.from(recordExerciseEls).find(r => r.checked)?.value === 'yes' ? 'yes' : 'no';
-        const ym0 = getCurrentMetabolismMonth();
-        const storedFixed = Number((state.metabolismByMonth && state.metabolismByMonth[ym0] && state.metabolismByMonth[ym0].fixedActivity)) || 0;
-        // 「是」= 运动单独记录：TDEE 用锁定的活动系数，切换日常活动量不影响 BMR/TDEE；
-        // 三大营养素仍按当前所选活动量算（computeAutoMacros 读 activity），照常同步。
-        const fixedActivity = recordExercise === 'yes' ? (storedFixed || activity) : 0;
-        const tdeeActivity = recordExercise === 'yes' ? fixedActivity : activity;
+        // 「是」= 运动单独记录：BMR / TDEE 一律按「久坐不运动」基准（1.2）算，
+        //        无论日常活动量选哪档都不变，避免与单独记录的运动消耗重复计算；
+        //        三大营养素仍按当前所选活动量算（computeAutoMacros 读 activity），照常同步。
+        // 「否」= 运动没单独记：TDEE 按当前所选活动量联动。
+        const tdeeActivity = recordExercise === 'yes' ? 1.2 : activity;
         const birthYear = parseInt(inputs.birthyear.value, 10) || 0;
         const age = getMetabolismAge(birthYear);
         updateAgeBadge();
@@ -7229,7 +7229,7 @@
         if (!state.goalsByMonth[ym]) state.goalsByMonth[ym] = {};
         state.goalsByMonth[ym].dynamicBurn = tdeeRounded;
         if (!state.metabolismByMonth) state.metabolismByMonth = {};
-        state.metabolismByMonth[ym] = { gender, phase, age, birthYear, weight, height, activity, recordExercise, fixedActivity, bmr: Math.round(bmr), tdee: tdeeRounded };
+        state.metabolismByMonth[ym] = { gender, phase, age, birthYear, weight, height, activity, recordExercise, bmr: Math.round(bmr), tdee: tdeeRounded };
         // 兼容旧版单一 state.metabolism（始终等于当前正在编辑的月份）
         state.metabolism = state.metabolismByMonth[ym];
         if (ym === getTodayStr().slice(0, 7)) syncCurrentGoals();
@@ -7243,13 +7243,9 @@
       genderEls.forEach(el => el.addEventListener('change', () => { updateRadioChipStyle(genderEls); calc(); }));
       phaseEls.forEach(el => el.addEventListener('change', () => { updateRadioChipStyle(phaseEls); calc(); }));
       activityEls.forEach(el => el.addEventListener('change', () => { updateRadioChipStyle(activityEls); calc(); }));
-      // 切到「是」时重新锁定当前活动量（用于 TDEE）；此后改活动量不影响 TDEE
+      // 「是/否」切换：TDEE 在 calc() 里按「是=久坐基准1.2 / 否=当前活动量」重算
       recordExerciseEls.forEach(el => el.addEventListener('change', () => {
         updateRadioChipStyle(recordExerciseEls);
-        if (el.checked && el.value === 'yes' && state.metabolismByMonth) {
-          const cur = state.metabolismByMonth[getCurrentMetabolismMonth()];
-          if (cur) delete cur.fixedActivity;
-        }
         calc();
       }));
 
