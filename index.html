@@ -1052,6 +1052,22 @@
     .recipe-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .recipe-card-name { font-size: 16px; font-weight: 700; color: #5A3A42; flex: 1 1 auto; }
     .recipe-card-kcal { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: #b3537a; background: rgba(214,138,166,0.12); border-radius: 999px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+    /* 饮食明细标题行：左侧标题 + 右侧「食物排行榜」按钮 */
+    .panel h2.rank-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .panel h2.rank-head #food-rank-btn { padding: 6px 13px; font-size: 13px; }
+    /* 食物排行榜弹窗：左上角年份 + 右侧单位 */
+    .rank-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .rank-toolbar select { font-size: 13px; padding: 6px 10px; border-radius: 9px; }
+    .rank-list { display: flex; flex-direction: column; gap: 7px; max-height: min(52vh, 420px); overflow-y: auto; margin-top: 4px; padding-right: 2px; }
+    .rank-item { display: flex; align-items: center; gap: 10px; padding: 8px 11px; border-radius: 12px; background: rgba(246,236,228,0.55); }
+    .rank-no { flex: 0 0 auto; min-width: 26px; text-align: center; font-size: 13px; font-weight: 700; color: #b3537a; font-variant-numeric: tabular-nums; }
+    .rank-main { flex: 1 1 auto; min-width: 0; }
+    .rank-name { font-size: 14px; font-weight: 600; color: #3D3A36; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-bar { height: 5px; border-radius: 999px; background: rgba(214,138,166,0.18); margin-top: 5px; overflow: hidden; }
+    .rank-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #E39DB8, #D68AA6); }
+    .rank-val { flex: 0 0 auto; text-align: right; font-size: 13px; font-weight: 700; color: #7A4E2E; font-variant-numeric: tabular-nums; }
+    .rank-times { display: block; font-size: 11px; font-weight: 500; color: #9a8f86; margin-top: 2px; }
+    #food-rank-modal .modal-box { max-height: min(720px, 90vh); }
     .recipe-card-nutri { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 9px; font-size: 12.5px; color: #7A4E2E; }
     .recipe-card-nutri b { color: #b3537a; font-variant-numeric: tabular-nums; }
     .recipe-card-foods { margin-top: 7px; font-size: 12px; color: #8a7f76; line-height: 1.5; }
@@ -2304,7 +2320,7 @@
         </div>
       </div>
       <div class="panel" data-page-node-id="DietPanelInStats">
-        <h2 data-page-node-id="itfyG8a8Jc2ljyWJPizzCs">🍱 饮食明细 <small data-page-node-id="YoBA54099o51FsoSuErpcd">已记录的饮食与热量</small></h2>
+        <h2 class="rank-head" data-page-node-id="itfyG8a8Jc2ljyWJPizzCs"><span>🍱 饮食明细</span><button type="button" class="btn secondary" id="food-rank-btn" data-page-node-id="FoodRankBtn">🏆 食物排行榜</button></h2>
         <div class="date-bar" style="margin:10px 0 14px;" data-page-node-id="DietDateBar">
           <input type="date" id="diet-date-picker" data-page-node-id="DietDatePicker" />
           <button id="diet-today-btn" class="btn secondary" data-page-node-id="DietTodayBtn">回到今天</button>
@@ -2500,6 +2516,25 @@
       <div class="modal-actions" style="margin-top:16px; justify-content:flex-end;">
         <button type="button" class="btn secondary" id="recipe-use-cancel">取消</button>
         <button type="button" class="btn primary" id="recipe-use-confirm">确定使用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 食物排行榜：按年份统计各食物摄入量 -->
+  <div id="food-rank-modal" class="modal-overlay" style="display:none" data-page-node-id="foodRankModal">
+    <div class="modal-box">
+      <h3>🏆 食物排行榜</h3>
+      <div class="rank-toolbar">
+        <select id="food-rank-year"></select>
+        <select id="food-rank-unit">
+          <option value="gram">g/ml</option>
+          <option value="count">个/杯</option>
+        </select>
+      </div>
+      <p class="hint" id="food-rank-hint" style="margin:8px 0 6px;"></p>
+      <div id="food-rank-list" class="rank-list"></div>
+      <div class="modal-actions" style="margin-top:16px; justify-content:flex-end;">
+        <button type="button" class="btn secondary" id="food-rank-close">关闭</button>
       </div>
     </div>
   </div>
@@ -8489,6 +8524,124 @@
       toast('已把「' + r.name + '」按 1 份记入 ' + day + ' 的 ' + recipeUseMeals.join('、'));
     }
 
+    // ==================== 食物排行榜 ====================
+    function isMlFood(food) {
+      if (!food) return false;
+      if (food.unit === 'ml') return true;
+      return /(\d+(?:\.\d+)?)\s*(ml|毫升|mL|ML)/.test((food.portion || '') + ' ' + (food.name || ''));
+    }
+    // 取份量描述末尾的单位（1个 → 个，1杯 → 杯，1份 → 份）
+    function portionUnitLabel(text) {
+      const m = /([^\d\s.\-]+)$/.exec(String(text || ''));
+      return m ? m[1] : '份';
+    }
+    // 汇总某年各食物摄入量：unitMode='gram' 按 g/ml 合计；'count' 按 个/杯（份数）合计
+    function computeFoodRank(year, unitMode) {
+      const isGram = unitMode === 'gram';
+      const map = {};
+      Object.keys(state.logs || {}).forEach(day => {
+        if (year && year !== 'all' && day.indexOf(year + '-') !== 0) return;
+        const foods = state.logs[day] && state.logs[day].foods;
+        if (!Array.isArray(foods)) return;
+        foods.forEach(entry => {
+          if (!entry) return;
+          let name = '', amount = 0, unit = '';
+          if (entry.custom) {
+            // 食谱 / 自定义记录只有份数，计入「个/杯」表
+            if (isGram) return;
+            name = entry.name || '自定义';
+            amount = parseNumFromPortion(entry.portionRaw) || 1;
+            unit = portionUnitLabel(entry.portionRaw) || '份';
+          } else {
+            const food = state.foods.find(f => f.id === entry.foodId);
+            if (!food) return; // 食物已删除
+            name = food.name || '';
+            if (food.unit === 'serving') {
+              if (isGram) return;
+              amount = Number(entry.servings) || 0;
+              unit = portionUnitLabel(food.portion) || '份';
+            } else {
+              if (!isGram) return;
+              amount = Number(entry.portionG) || 0;
+              unit = isMlFood(food) ? 'ml' : 'g';
+            }
+          }
+          if (!name || !(amount > 0)) return;
+          if (!map[name]) map[name] = { name: name, total: 0, times: 0, unit: unit };
+          map[name].total += amount;
+          map[name].times += 1;
+        });
+      });
+      return Object.keys(map).map(k => map[k]).sort((a, b) => b.total - a.total);
+    }
+
+    function renderFoodRank() {
+      const listEl = document.getElementById('food-rank-list');
+      const hintEl = document.getElementById('food-rank-hint');
+      const yearSel = document.getElementById('food-rank-year');
+      const unitSel = document.getElementById('food-rank-unit');
+      if (!listEl) return;
+      const curYear = String(new Date().getFullYear());
+      const year = (yearSel && yearSel.value) || curYear;
+      const unitMode = (unitSel && unitSel.value) || 'gram';
+      const rows = computeFoodRank(year, unitMode);
+      if (hintEl) {
+        hintEl.textContent = year + ' 年 · ' + (unitMode === 'gram' ? '按 g/ml 摄入量排名' : '按 个/杯（份数）排名')
+          + ' · 共 ' + rows.length + ' 种食物';
+      }
+      if (!rows.length) {
+        listEl.innerHTML = '<div class="empty-state">这一年还没有该单位的饮食记录。</div>';
+        return;
+      }
+      const max = rows[0].total;
+      listEl.innerHTML = rows.map((r, i) => {
+        const no = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : String(i + 1);
+        const pct = max > 0 ? Math.max(4, Math.round(r.total / max * 100)) : 0;
+        const total = round1(r.total);
+        const val = Number.isInteger(total) ? String(total) : formatNum(total, 1);
+        return '<div class="rank-item">'
+          + '<div class="rank-no">' + no + '</div>'
+          + '<div class="rank-main"><div class="rank-name">' + escapeHtml(r.name) + '</div>'
+          + '<div class="rank-bar"><i style="width:' + pct + '%"></i></div></div>'
+          + '<div class="rank-val">' + val + ' ' + escapeHtml(r.unit)
+          + '<span class="rank-times">记录 ' + r.times + ' 次</span></div>'
+          + '</div>';
+      }).join('');
+    }
+
+    function openFoodRankModal() {
+      const yearSel = document.getElementById('food-rank-year');
+      if (yearSel) {
+        const curYear = String(new Date().getFullYear());
+        // 年份 = 有饮食记录的年份 + 当前年份（保证默认能选中当年）
+        const years = Array.from(new Set(
+          Object.keys(state.logs || {})
+            .filter(d => state.logs[d] && Array.isArray(state.logs[d].foods) && state.logs[d].foods.length)
+            .map(d => d.slice(0, 4))
+            .concat([curYear])
+        )).sort().reverse();
+        const prev = yearSel.dataset.init ? (yearSel.value || curYear) : curYear;
+        yearSel.innerHTML = years.map(y => '<option value="' + y + '">' + y + ' 年</option>').join('');
+        yearSel.value = years.indexOf(prev) !== -1 ? prev : curYear;
+        yearSel.dataset.init = '1';
+      }
+      renderFoodRank();
+      openModal('food-rank-modal');
+    }
+
+    function setupFoodRank() {
+      const btn = document.getElementById('food-rank-btn');
+      if (btn) btn.addEventListener('click', openFoodRankModal);
+      const yearSel = document.getElementById('food-rank-year');
+      if (yearSel) yearSel.addEventListener('change', renderFoodRank);
+      const unitSel = document.getElementById('food-rank-unit');
+      if (unitSel) unitSel.addEventListener('change', renderFoodRank);
+      const closeBtn = document.getElementById('food-rank-close');
+      if (closeBtn) closeBtn.addEventListener('click', () => closeModal('food-rank-modal'));
+      const modal = document.getElementById('food-rank-modal');
+      if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeModal('food-rank-modal'); });
+    }
+
     function setupRecipes() {
       const addBtn = document.getElementById('recipe-add-btn');
       if (addBtn) addBtn.addEventListener('click', () => openRecipeModal(null));
@@ -8609,6 +8762,7 @@
       initDietRowSheet();
       setupFoodLibrary();
       setupRecipes();
+      setupFoodRank();
       setupExerciseLibrary();
       setupFoodReview();
       setupStatsTab();
