@@ -1808,10 +1808,13 @@
       <details class="panel section-details" id="body-trend-collapse" open data-page-node-id="bodyTrendPanel">
         <summary data-page-node-id="bodyTrendSummary">📈 数据趋势</summary>
         <div class="row" style="margin:10px 0 6px;gap:10px;align-items:center;flex-wrap:wrap;" data-page-node-id="bodyTrendToolbar">
+          <div class="field small" style="margin:0;">
+            <select id="body-trend-year" style="font-size:12px;padding:5px 9px;border-radius:9px;"><option value="all">全部年份</option></select>
+          </div>
           <div class="field small" style="margin:0;" data-page-node-id="bodyTrendField">
             <label style="display:none" data-page-node-id="bodyTrendLbl">趋势指标</label>
             <select id="body-trend-metric" style="font-size:12px;padding:5px 9px;border-radius:9px;" data-page-node-id="bodyTrendSel">
-              <option value="combo" data-page-node-id="bodyTrendCombo">体重、体脂（分开显示）</option>
+              <option value="combo" data-page-node-id="bodyTrendCombo">体重&amp;体脂</option>
               <option value="calf" data-page-node-id="bodyTrendCalf">小腿围「cm」</option>
               <option value="thigh" data-page-node-id="bodyTrendThigh">大腿围「cm」</option>
               <option value="waist" data-page-node-id="bodyTrendWaist">腰围「cm」</option>
@@ -1819,9 +1822,6 @@
               <option value="bicep" data-page-node-id="bodyTrendBicep">上臂围「cm」</option>
               <option value="chest" data-page-node-id="bodyTrendChest">胸围「cm」</option>
             </select>
-          </div>
-          <div class="field small" style="margin:0;">
-            <select id="body-trend-year" style="font-size:12px;padding:5px 9px;border-radius:9px;"><option value="all">全部年份</option></select>
           </div>
         </div>
         <div id="body-trend-chart" class="body-trend-chart" data-page-node-id="bodyTrendChart"></div>
@@ -7150,20 +7150,23 @@
       const allDays = Object.keys(state.logs || {})
         .filter(d => state.logs[d] && state.logs[d].body)
         .sort();
-      // 年份筛选：默认「全部年份」；选某年只画该年的数据折线
+      // 年份筛选：默认选中系统当前年份（跟随手机系统时间）；选某年只画该年的数据折线
       const yearSel = document.getElementById('body-trend-year');
       if (yearSel) {
-        const years = Array.from(new Set(allDays.map(d => d.slice(0, 4)))).sort().reverse();
-        const prev = yearSel.value || 'all';
+        const curYear = String(new Date().getFullYear());
+        // 即使当年暂无记录也保留该项，保证默认能选中当年
+        const years = Array.from(new Set(allDays.map(d => d.slice(0, 4)).concat([curYear]))).sort().reverse();
+        const firstInit = !yearSel.dataset.years;
+        const prev = firstInit ? curYear : (yearSel.value || curYear);
         const sig = years.join(',');
         if (yearSel.dataset.years !== sig) {
           yearSel.innerHTML = '<option value="all">全部年份</option>'
             + years.map(y => '<option value="' + y + '">' + y + ' 年</option>').join('');
           yearSel.dataset.years = sig;
         }
-        yearSel.value = (prev === 'all' || years.indexOf(prev) !== -1) ? prev : 'all';
+        yearSel.value = (prev === 'all' || years.indexOf(prev) !== -1) ? prev : curYear;
       }
-      const trendYear = yearSel ? yearSel.value : 'all';
+      const trendYear = yearSel ? yearSel.value : String(new Date().getFullYear());
       const days = trendYear === 'all' ? allDays : allDays.filter(d => d.indexOf(trendYear + '-') === 0);
       const series = keys.map(key => ({
         key: key,
