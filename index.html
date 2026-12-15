@@ -8167,22 +8167,55 @@
       openModal('recipe-modal');
     }
 
+    // 食谱改动后，把已记入某天的该菜条目同步成新营养：
+    // 新食谱每份营养 × 条目当前份量倍数；菜名一并同步。
+    // 精确靠 recipeId；旧数据（无 recipeId）按旧菜名兜底匹配，并补上关联以便以后精确同步。
+    function syncRecipeEntries(recipe, oldName) {
+      if (!recipe) return 0;
+      const t = computeRecipeTotals(recipe);
+      const fields = ['kcal', 'protein', 'fat', 'carbs', 'sugar', 'sodium'];
+      let n = 0;
+      Object.keys(state.logs || {}).forEach(day => {
+        const foods = state.logs[day] && state.logs[day].foods;
+        if (!Array.isArray(foods)) return;
+        foods.forEach(entry => {
+          if (!entry || !entry.custom) return;
+          const byId = !!entry.recipeId && entry.recipeId === recipe.id;
+          const byName = !entry.recipeId && !!oldName && String(entry.name || '').trim() === String(oldName).trim();
+          if (!byId && !byName) return;
+          const portions = parseNumFromPortion(entry.portionRaw) || 1;
+          fields.forEach(f => { entry[f] = round1((t[f] || 0) * portions); });
+          entry.name = recipe.name;
+          entry.recipeId = recipe.id;
+          n++;
+        });
+      });
+      return n;
+    }
+
     // 「确定食谱」：保存到食谱库（新增或编辑）
     function saveRecipe() {
       const name = document.getElementById('recipe-name').value.trim();
       if (!name) return toast('请输入菜名');
       const items = collectRecipeItems();
       if (!items.length) return toast('请先选择食物');
+      let synced = 0;
       if (recipeEditingId) {
         const r = state.recipes.find(x => x.id === recipeEditingId);
-        if (r) { r.name = name; r.items = items; }
+        if (r) {
+          const oldName = r.name;
+          r.name = name; r.items = items;
+          synced = syncRecipeEntries(r, oldName);
+        }
       } else {
         state.recipes.push({ id: generateId(), name: name, items: items });
       }
       save();
       renderRecipes();
+      // 有已记录条目被同步时，刷新当前视图让数据立即更新
+      if (synced > 0 && typeof renderToday === 'function') renderToday();
       closeModal('recipe-modal');
-      toast(recipeEditingId ? ('已更新食谱：' + name) : ('已加入食谱库：' + name));
+      toast(recipeEditingId ? ('已更新食谱：' + name + (synced ? '，已同步 ' + synced + ' 条饮食记录' : '')) : ('已加入食谱库：' + name));
       recipeEditingId = null;
     }
 
@@ -8243,11 +8276,12 @@
       if (!day) return toast('请选择日期');
       if (!recipeUseMeals.length) return toast('请至少选择一个进餐时段');
       if (!state.logs[day]) state.logs[day] = { foods: [], exercises: [] };
-      // 一道菜按单份记入：食物名=菜名，份量=1份，各项营养=食材营养之和（存快照，改食谱不影响已记录）
+      // 一道菜按单份记入：食物名=菜名，份量=1份，各项营养=食材营养之和
+      // 带 recipeId 关联：之后在食谱库改了食材/g数，已记入的这些条目会自动同步为新营养
       const t = computeRecipeTotals(r);
       recipeUseMeals.forEach(meal => {
         const entry = {
-          id: generateId(), custom: true, name: r.name,
+          id: generateId(), custom: true, name: r.name, recipeId: r.id,
           kcal: round1(t.kcal), protein: round1(t.protein), fat: round1(t.fat),
           carbs: round1(t.carbs), sugar: round1(t.sugar), sodium: round1(t.sodium),
           portionRaw: '1份', meal: meal
