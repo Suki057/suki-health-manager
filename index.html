@@ -1035,6 +1035,45 @@
     .foods-head { justify-content: space-between; align-items: center; margin-bottom: 6px; }
     .foods-head h2 { margin: 0; }
     @media (max-width: 560px) { .food-form-grid { grid-template-columns: 1fr; } }
+    /* ===== 食谱库 ===== */
+    .recipe-add-bar {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; box-sizing: border-box; padding: 13px 16px; margin-bottom: 14px;
+      border: 1px dashed rgba(214,138,166,0.6); border-radius: 14px;
+      background: rgba(255,255,255,0.5); color: #b3537a;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .recipe-add-bar:active { transform: scale(0.99); }
+    .recipe-list { display: flex; flex-direction: column; gap: 12px; }
+    .recipe-card {
+      background: rgba(255,255,255,0.52); border: 1px solid rgba(214,138,166,0.22);
+      border-radius: 14px; padding: 13px 15px;
+    }
+    .recipe-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .recipe-card-name { font-size: 16px; font-weight: 700; color: #5A3A42; flex: 1 1 auto; }
+    .recipe-card-nutri { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 9px; font-size: 12.5px; color: #7A4E2E; }
+    .recipe-card-nutri b { color: #b3537a; font-variant-numeric: tabular-nums; }
+    .recipe-card-foods { margin-top: 7px; font-size: 12px; color: #8a7f76; line-height: 1.5; }
+    .recipe-card-actions { display: flex; gap: 8px; margin-top: 11px; flex-wrap: wrap; }
+    .recipe-mini-btn { border: 1px solid rgba(214,138,166,0.4); border-radius: 999px; background: rgba(214,138,166,0.12); color: #b3537a; font-size: 12.5px; font-weight: 700; padding: 6px 14px; cursor: pointer; }
+    .recipe-mini-btn:active { transform: scale(0.96); }
+    .recipe-mini-btn.danger { border-color: rgba(190,90,90,0.4); background: rgba(190,90,90,0.08); color: #b45a5a; }
+    .recipe-empty { color: #9a8f86; font-size: 13px; text-align: center; padding: 20px 8px; }
+    /* 食谱编辑弹窗 */
+    .recipe-rows { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 4px; }
+    .recipe-row { display: flex; align-items: center; gap: 8px; }
+    .recipe-row .autocomplete { flex: 1 1 auto; min-width: 0; }
+    .recipe-row .recipe-portion { flex: 0 0 92px; width: 92px; box-sizing: border-box; }
+    .recipe-row .recipe-row-del { flex: 0 0 auto; border: none; background: rgba(190,90,90,0.1); color: #b45a5a; border-radius: 8px; width: 30px; height: 30px; font-size: 16px; cursor: pointer; }
+    .recipe-add-food { border: 1px dashed rgba(214,138,166,0.55); border-radius: 10px; background: rgba(255,255,255,0.4); color: #b3537a; font-size: 13px; font-weight: 700; padding: 7px 12px; cursor: pointer; }
+    .recipe-nutri-preview { margin-top: 10px; padding: 11px 13px; border-radius: 12px; background: rgba(246,236,228,0.7); font-size: 13px; color: #7A4E2E; line-height: 1.6; }
+    .recipe-nutri-preview b { color: #b3537a; font-variant-numeric: tabular-nums; }
+    #recipe-modal .modal-box { max-height: min(680px, 88vh); }
+    /* 使用食谱弹窗：餐次多选按钮 */
+    .recipe-use-meals { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+    .recipe-use-chip { border: 1px solid rgba(214,138,166,0.4); border-radius: 999px; background: rgba(255,255,255,0.5); color: #7a3b5b; font-size: 13px; font-weight: 600; padding: 7px 14px; cursor: pointer; }
+    .recipe-use-chip.on { background: #b3537a; color: #fff; border-color: #b3537a; }
+    .recipe-use-chip:active { transform: scale(0.96); }
     /* 进餐时段选择（饮食记录录入行）：单个多选下拉框 */
     .meal-field { min-width: 92px; }
     .meal-select-multi { min-width: 160px; max-width: 230px; padding: 7px 9px; border-radius: 10px; border: 1px solid rgba(214,138,166,0.45); background: rgba(255,255,255,0.7); font-size: 13px; }
@@ -2120,6 +2159,16 @@
     </section>
 
     <!-- 食物库 -->
+    <!-- 食谱库 -->
+    <section id="recipes" class="tab-panel" data-page-node-id="recipePanel">
+      <div class="panel">
+        <div class="row foods-head"><h2>🍲 食谱库</h2></div>
+        <p class="hint">把常吃的菜按食物库里的食材组合成食谱，某天需要时一键应用到那一餐，自动带入各食材的份量与营养。</p>
+        <button type="button" class="recipe-add-bar" id="recipe-add-btn">＋ 点击新增食谱</button>
+        <div id="recipe-list" class="recipe-list"></div>
+      </div>
+    </section>
+
     <section id="foods" class="tab-panel" data-page-node-id="IDTxbUxKlQ1ttJMIQYtdLm">
       <div class="panel" data-page-node-id="7JsTFMnufmOtGf7yChh6M2">
         <div class="row foods-head" data-page-node-id="LKUSkZVKD9Ru91FBFNOBwm">
@@ -2291,6 +2340,7 @@
     <button class="tab-btn" data-tab="calories" data-default-title="运动记录" data-page-node-id="dSxN72OWOiN6SgxGqx6XqW"><span class="tab-label">运动记录</span></button>
     <button class="tab-btn" data-tab="data" data-default-title="数据" data-page-node-id="NQFFjGhBOaZgW9H5FTThGw"><span class="tab-label">数据</span></button>
     <button class="tab-btn" data-tab="food-review" data-default-title="复盘记录" data-page-node-id="06mkWV7sIxIHFWmFAkFj4e"><span class="tab-label">复盘记录</span></button>
+    <button class="tab-btn" data-tab="recipes" data-default-title="食谱库" data-page-node-id="recipeTabBtn"><span class="tab-label">食谱库</span></button>
     <button class="tab-btn" data-tab="foods" data-default-title="食物库" data-page-node-id="iodYywkRDlOy2ELF6ahjMY"><span class="tab-label">食物库</span></button>
     <button class="tab-btn" data-tab="exercises" data-default-title="运动库" data-page-node-id="R7veMGrSNd9eT5dZHZro8S"><span class="tab-label">运动库</span></button>
     <button class="tab-btn" data-tab="trash" data-default-title="回收站" data-page-node-id="Wm6ebfPgCv4B5N0lMLV31Y"><span class="tab-label">回收站</span></button>
@@ -2379,6 +2429,51 @@
       <div class="modal-actions" data-page-node-id="670l1p1ZWNmUVysS2V3Xmf">
         <button class="btn secondary" id="ce-cancel" data-page-node-id="i5289sK0kTW2z8xa9CD3VJ">取消</button>
         <button class="btn primary" id="ce-save" data-page-node-id="OQzcWlz6UmEokGYucJCxgJ">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 食谱库：新增 / 编辑食谱 -->
+  <div id="recipe-modal" class="modal-overlay" style="display:none" data-page-node-id="recipeModal">
+    <div class="modal-box">
+      <h3 data-page-node-id="recipeModalTitle">食谱</h3>
+      <div class="field" style="margin-top:10px;">
+        <label>输入菜名</label>
+        <input type="text" id="recipe-name" placeholder="例如：番茄炒蛋" autocomplete="off" />
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label>食物选择</label>
+        <p class="hint" style="margin:4px 0 0;">输入食物名称，从食物库里选择读取营养数据；选中一份后会自动出现下一行继续添加。</p>
+      </div>
+      <div id="recipe-rows" class="recipe-rows"></div>
+      <button type="button" class="recipe-add-food" id="recipe-add-food-btn">＋ 添加食物</button>
+      <div id="recipe-nutri-preview" class="recipe-nutri-preview" style="display:none;"></div>
+      <div class="modal-actions" style="margin-top:16px; justify-content:flex-end;">
+        <button type="button" class="btn secondary" id="recipe-modal-cancel">取消</button>
+        <button type="button" class="btn primary" id="recipe-food-done">确定</button>
+      </div>
+      <div class="modal-actions" style="margin-top:10px; justify-content:flex-end;">
+        <button type="button" class="btn primary" id="recipe-save">确定（完成食谱）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 食谱库：使用食谱到某天某餐 -->
+  <div id="recipe-use-modal" class="modal-overlay" style="display:none" data-page-node-id="recipeUseModal">
+    <div class="modal-box">
+      <h3 id="recipe-use-title">使用食谱</h3>
+      <p class="hint">选择日期与进餐时段，确认后把食谱里的食材分别记入当天对应餐次。</p>
+      <div class="field" style="margin-top:10px;">
+        <label>日期</label>
+        <input type="date" id="recipe-use-date" />
+      </div>
+      <div class="field" style="margin-top:12px;">
+        <label>进餐时段（可多选）</label>
+        <div id="recipe-use-meals" class="recipe-use-meals"></div>
+      </div>
+      <div class="modal-actions" style="margin-top:16px; justify-content:flex-end;">
+        <button type="button" class="btn secondary" id="recipe-use-cancel">取消</button>
+        <button type="button" class="btn primary" id="recipe-use-confirm">确定使用</button>
       </div>
     </div>
   </div>
@@ -2485,7 +2580,7 @@
   <script>
     // ==================== 状态 & 本地存储 ====================
     const STORAGE_KEY = 'dietTrackerData';
-    let state = { foods: [], exercises: [], logs: {}, trash: [], baseline: {}, goals: {}, goalHistory: [], metabolism: {}, mealPeriods: [] };
+    let state = { foods: [], exercises: [], logs: {}, trash: [], baseline: {}, goals: {}, goalHistory: [], metabolism: {}, mealPeriods: [], recipes: [] };
     // 全局「查看月份」：运动日历与热量记录共用，切换任一处的月份时联动
     let viewYear = new Date().getFullYear();
     let viewMonth = new Date().getMonth();
@@ -2499,7 +2594,7 @@
           if (parsed && typeof parsed === 'object') return parsed;
         }
       } catch (e) { console.error('读取本地数据失败', e); }
-      return { foods: [], exercises: [], logs: {}, trash: [], baseline: {}, goals: {}, goalHistory: [], foodReviews: [], metabolism: {} };
+      return { foods: [], exercises: [], logs: {}, trash: [], baseline: {}, goals: {}, goalHistory: [], foodReviews: [], metabolism: {}, recipes: [] };
     }
     function save() {
       try {
@@ -2509,6 +2604,7 @@
     }
     function ensureDefaults() {
       if (!state.tabTitles || typeof state.tabTitles !== 'object') state.tabTitles = {};
+      if (!Array.isArray(state.recipes)) state.recipes = [];
       if (!Array.isArray(state.foods)) state.foods = [];
       state.foods.forEach(f => { if (!f.unit || (f.unit !== '100g' && f.unit !== 'serving')) f.unit = '100g'; });
       state.foods.forEach(f => normalizeFood(f));
@@ -2683,6 +2779,7 @@
         renderToday();
       }
       if (name === 'trash') renderTrash();
+      if (name === 'recipes') renderRecipes();
       if (name === 'food-review') renderFoodReview();
       if (name === 'progress') { renderProgress(); renderBaseline(); renderTargetManagement(); renderGoalDataTable(); }
       if (name === 'calories') {
@@ -7885,11 +7982,321 @@
       return added;
     }
 
+    // ==================== 食谱库 ====================
+    // 食谱数据结构：{ id, name, items: [{foodId, portionG, servings, portionRaw}] }
+    // 营养按 items 里每份食物在其基准份量下的营养逐个累加（复用食物库的 nutrients）
+
+    let recipeRowSeq = 0;
+    let recipeEditingId = null;      // 正在编辑的食谱 id，新增为 null
+    let recipeUseId = null;          // 正在使用的食谱 id
+    let recipeUseMeals = [];         // 使用弹窗里选中的进餐时段
+
+    // 计算单条食谱食材的营养（按所选份量占基准的比例缩放）
+    function computeRecipeItem(item) {
+      const food = state.foods.find(f => f.id === item.foodId) || {};
+      const ratio = food.unit === 'serving'
+        ? (Number(item.servings) || 0)
+        : ((Number(item.portionG) || 0) / (food.baseGrams || 100));
+      return {
+        kcal: (food.kcal || 0) * ratio,
+        protein: (food.protein || 0) * ratio,
+        fat: (food.fat || 0) * ratio,
+        carbs: (food.carbs || 0) * ratio,
+        sugar: (food.sugar || 0) * ratio,
+        sodium: (food.sodium || 0) * ratio,
+      };
+    }
+    function computeRecipeTotals(recipe) {
+      const t = { kcal: 0, protein: 0, fat: 0, carbs: 0, sugar: 0, sodium: 0 };
+      (recipe.items || []).forEach(it => {
+        const c = computeRecipeItem(it);
+        numericKeys.forEach(k => { t[k] += c[k]; });
+      });
+      return t;
+    }
+
+    // 创建一行「食物选择」输入（带食物库自动补全），默认占满基准份量
+    function addRecipeRow(prefill) {
+      const box = document.getElementById('recipe-rows');
+      if (!box) return null;
+      const row = document.createElement('div');
+      row.className = 'recipe-row';
+      const seq = ++recipeRowSeq;
+      const initFoodId = prefill ? (prefill.foodId || '') : '';
+      const initName = prefill ? (prefill.name || '') : '';
+      const initPortion = prefill ? (prefill.portionRaw || '') : '';
+      row.innerHTML =
+        '<div class="field autocomplete">' +
+          '<input type="text" class="recipe-food-search" placeholder="输入食物名称，从食物库选择" autocomplete="off" value="' + escapeHtml(initName) + '" />' +
+          '<ul class="suggestions" id="recipe-sug-' + seq + '"></ul>' +
+          '<input type="hidden" class="recipe-food-id" value="' + escapeHtml(initFoodId) + '" />' +
+        '</div>' +
+        '<input type="text" class="recipe-portion" inputmode="decimal" placeholder="份量" value="' + escapeHtml(initPortion) + '" />' +
+        '<button type="button" class="recipe-row-del" title="移除这行">×</button>';
+      box.appendChild(row);
+
+      const search = row.querySelector('.recipe-food-search');
+      const hidden = row.querySelector('.recipe-food-id');
+      const portionEl = row.querySelector('.recipe-portion');
+      setupAutocomplete({
+        input: search,
+        list: row.querySelector('.suggestions'),
+        hidden: hidden,
+        source: () => state.foods,
+        label: item => {
+          const unitLabel = item.unit === 'serving' ? (item.portion || '1份') : ((item.baseGrams || 100) + 'g');
+          return item.name + ' (' + formatNum(item.kcal) + ' kcal/' + unitLabel + ')';
+        },
+        onSelect: item => {
+          // 选中即确定：默认读取该食物的基准份量
+          portionEl.value = item.unit === 'serving' ? '1' : (item.baseGrams || 100).toString();
+          // 若是最后一行，自动再补一个空行供继续选择
+          if (row === box.lastElementChild) addRecipeRow();
+          updateRecipePreview();
+        }
+      });
+      search.addEventListener('input', () => { hidden.value = ''; updateRecipePreview(); });
+      portionEl.addEventListener('input', updateRecipePreview);
+      row.querySelector('.recipe-row-del').addEventListener('click', () => {
+        row.remove();
+        if (!box.children.length) addRecipeRow();
+        updateRecipePreview();
+      });
+      return row;
+    }
+
+    // 收集当前编辑弹窗里已选好的食材（需要有 foodId 与有效份量）
+    function collectRecipeItems() {
+      const items = [];
+      document.querySelectorAll('#recipe-rows .recipe-row').forEach(row => {
+        const id = row.querySelector('.recipe-food-id').value;
+        if (!id) return;
+        const food = state.foods.find(f => f.id === id);
+        if (!food) return;
+        const raw = String(row.querySelector('.recipe-portion').value || '').trim();
+        let portionG = 0, servings = 0;
+        if (food.unit === 'serving') {
+          servings = parseServings(raw);
+          if (!(servings > 0)) servings = 1;
+        } else {
+          portionG = parseGrams(raw);
+          if (!(portionG > 0)) portionG = food.baseGrams || 100;
+        }
+        const portionRaw = food.unit === 'serving'
+          ? (Number(servings.toFixed(2)) + '份')
+          : (Math.round(portionG) + 'g');
+        items.push({ foodId: id, portionG, servings, portionRaw });
+      });
+      return items;
+    }
+
+    function updateRecipePreview() {
+      const box = document.getElementById('recipe-nutri-preview');
+      if (!box) return;
+      const items = collectRecipeItems();
+      if (!items.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      const fake = { items: items };
+      const t = computeRecipeTotals(fake);
+      box.style.display = 'block';
+      box.innerHTML = '该菜营养合计：碳水 <b>' + formatNum(t.carbs) + ' g</b> · 蛋白质 <b>' + formatNum(t.protein)
+        + ' g</b> · 脂肪 <b>' + formatNum(t.fat) + ' g</b> · 钠 <b>' + formatNum(t.sodium, 0) + ' mg</b> · 热量 <b>' + formatNum(t.kcal, 0) + ' kcal</b>';
+      return t;
+    }
+
+    function openRecipeModal(recipe) {
+      recipeEditingId = recipe ? recipe.id : null;
+      const title = document.getElementById('recipeModalTitle');
+      if (title) title.textContent = recipe ? '编辑食谱' : '食谱';
+      document.getElementById('recipe-name').value = recipe ? (recipe.name || '') : '';
+      const rows = document.getElementById('recipe-rows');
+      rows.innerHTML = '';
+      recipeRowSeq = 0;
+      if (recipe && recipe.items && recipe.items.length) {
+        recipe.items.forEach(it => {
+          const food = state.foods.find(f => f.id === it.foodId);
+          addRecipeRow({
+            foodId: it.foodId,
+            name: food ? food.name : '',
+            portionRaw: it.portionRaw || (it.portionG ? Math.round(it.portionG) + 'g' : (it.servings + '份'))
+          });
+        });
+        addRecipeRow();
+      } else {
+        addRecipeRow();
+      }
+      const box = document.getElementById('recipe-nutri-preview');
+      box.style.display = 'none';
+      box.innerHTML = '';
+      openModal('recipe-modal');
+    }
+
+    // 「确定」（食物选择区）：完成菜谱编辑，展示营养合计
+    function recipeFoodDone() {
+      const items = collectRecipeItems();
+      if (!items.length) return toast('请先从下拉里选择至少一个食物');
+      const name = document.getElementById('recipe-name').value.trim();
+      if (!name) return toast('请输入菜名');
+      updateRecipePreview();
+      toast('菜谱编辑完成，已显示营养合计');
+    }
+
+    // 「确定（完成食谱）」：保存到食谱库
+    function saveRecipe() {
+      const name = document.getElementById('recipe-name').value.trim();
+      if (!name) return toast('请输入菜名');
+      const items = collectRecipeItems();
+      if (!items.length) return toast('请先选择食物');
+      if (recipeEditingId) {
+        const r = state.recipes.find(x => x.id === recipeEditingId);
+        if (r) { r.name = name; r.items = items; }
+      } else {
+        state.recipes.push({ id: generateId(), name: name, items: items });
+      }
+      save();
+      renderRecipes();
+      closeModal('recipe-modal');
+      toast(recipeEditingId ? ('已更新食谱：' + name) : ('已加入食谱库：' + name));
+      recipeEditingId = null;
+    }
+
+    function recipeNutriLine(recipe) {
+      const t = computeRecipeTotals(recipe);
+      return '碳水 <b>' + formatNum(t.carbs) + 'g</b> · 蛋白质 <b>' + formatNum(t.protein)
+        + 'g</b> · 脂肪 <b>' + formatNum(t.fat) + 'g</b> · 钠 <b>' + formatNum(t.sodium, 0) + 'mg</b>';
+    }
+
+    function renderRecipes() {
+      const box = document.getElementById('recipe-list');
+      if (!box) return;
+      if (!state.recipes || !state.recipes.length) {
+        box.innerHTML = '<div class="recipe-empty">还没有食谱，点上方「点击新增食谱」开始创建。</div>';
+        return;
+      }
+      box.innerHTML = state.recipes.map(r => {
+        const foodNames = (r.items || []).map(it => {
+          const f = state.foods.find(x => x.id === it.foodId);
+          return (f ? f.name : '（已删除）') + ' ' + (it.portionRaw || '');
+        }).join('、');
+        return '<div class="recipe-card" data-id="' + escapeHtml(r.id) + '">'
+          + '<div class="recipe-card-head"><span class="recipe-card-name">🍲 ' + escapeHtml(r.name) + '</span></div>'
+          + '<div class="recipe-card-nutri">' + recipeNutriLine(r) + '</div>'
+          + '<div class="recipe-card-foods">' + escapeHtml(foodNames) + '</div>'
+          + '<div class="recipe-card-actions">'
+          + '<button type="button" class="recipe-mini-btn recipe-use" data-id="' + escapeHtml(r.id) + '">使用它</button>'
+          + '<button type="button" class="recipe-mini-btn recipe-edit" data-id="' + escapeHtml(r.id) + '">编辑</button>'
+          + '<button type="button" class="recipe-mini-btn danger recipe-del" data-id="' + escapeHtml(r.id) + '">删除</button>'
+          + '</div></div>';
+      }).join('');
+    }
+
+    // 使用食谱：弹出日期 + 进餐时段选择
+    function openRecipeUseModal(recipeId) {
+      const r = state.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      recipeUseId = recipeId;
+      const title = document.getElementById('recipe-use-title');
+      if (title) title.textContent = '使用食谱 · ' + r.name;
+      const dateEl = document.getElementById('recipe-use-date');
+      dateEl.value = getCurrentDate() || getTodayStr();
+      recipeUseMeals = ['午餐'];
+      renderRecipeUseMeals();
+      openModal('recipe-use-modal');
+    }
+    function renderRecipeUseMeals() {
+      const box = document.getElementById('recipe-use-meals');
+      if (!box) return;
+      box.innerHTML = getMealOptions().map(m =>
+        '<button type="button" class="recipe-use-chip' + (recipeUseMeals.indexOf(m) !== -1 ? ' on' : '') + '" data-meal="' + escapeHtml(m) + '">' + escapeHtml(m) + '</button>'
+      ).join('');
+    }
+    function confirmUseRecipe() {
+      const r = state.recipes.find(x => x.id === recipeUseId);
+      if (!r) return closeModal('recipe-use-modal');
+      const day = document.getElementById('recipe-use-date').value;
+      if (!day) return toast('请选择日期');
+      if (!recipeUseMeals.length) return toast('请至少选择一个进餐时段');
+      if (!state.logs[day]) state.logs[day] = { foods: [], exercises: [] };
+      let n = 0;
+      recipeUseMeals.forEach(meal => {
+        (r.items || []).forEach(it => {
+          const entry = {
+            id: generateId(), foodId: it.foodId,
+            portionG: Number(it.portionG) || 0,
+            servings: Number(it.servings) || 0,
+            portionRaw: it.portionRaw || '', meal: meal
+          };
+          mergeFoodIntoDay(state.logs[day].foods, meal, entry);
+          n++;
+        });
+      });
+      save();
+      // 让界面跳到所选日期，便于立刻看到结果
+      if (typeof syncViewToDate === 'function') syncViewToDate(day);
+      ['cal-date-picker', 'diet-date-picker', 'body-date-picker'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = day;
+      });
+      renderToday();
+      closeModal('recipe-use-modal');
+      toast('已把「' + r.name + '」记入 ' + day + ' 的 ' + recipeUseMeals.join('、') + '（' + n + ' 条食材）');
+    }
+
+    function setupRecipes() {
+      const addBtn = document.getElementById('recipe-add-btn');
+      if (addBtn) addBtn.addEventListener('click', () => openRecipeModal(null));
+      const addFoodBtn = document.getElementById('recipe-add-food-btn');
+      if (addFoodBtn) addFoodBtn.addEventListener('click', () => addRecipeRow());
+      const cancel = document.getElementById('recipe-modal-cancel');
+      if (cancel) cancel.addEventListener('click', () => closeModal('recipe-modal'));
+      const foodDone = document.getElementById('recipe-food-done');
+      if (foodDone) foodDone.addEventListener('click', recipeFoodDone);
+      const saveBtn = document.getElementById('recipe-save');
+      if (saveBtn) saveBtn.addEventListener('click', saveRecipe);
+      const useCancel = document.getElementById('recipe-use-cancel');
+      if (useCancel) useCancel.addEventListener('click', () => closeModal('recipe-use-modal'));
+      const useConfirm = document.getElementById('recipe-use-confirm');
+      if (useConfirm) useConfirm.addEventListener('click', confirmUseRecipe);
+      const mealsBox = document.getElementById('recipe-use-meals');
+      if (mealsBox) mealsBox.addEventListener('click', e => {
+        const chip = e.target.closest('.recipe-use-chip');
+        if (!chip) return;
+        const m = chip.dataset.meal;
+        const i = recipeUseMeals.indexOf(m);
+        if (i >= 0) recipeUseMeals.splice(i, 1); else recipeUseMeals.push(m);
+        renderRecipeUseMeals();
+      });
+      const box = document.getElementById('recipe-list');
+      if (box) box.addEventListener('click', async e => {
+        const useBtn = e.target.closest('.recipe-use');
+        if (useBtn) return openRecipeUseModal(useBtn.dataset.id);
+        const editBtn = e.target.closest('.recipe-edit');
+        if (editBtn) {
+          const r = state.recipes.find(x => x.id === editBtn.dataset.id);
+          if (r) openRecipeModal(r);
+          return;
+        }
+        const delBtn = document.getElementById('recipe-list') && e.target.closest('.recipe-del');
+        if (delBtn) {
+          const r = state.recipes.find(x => x.id === delBtn.dataset.id);
+          if (!r) return;
+          if (!await confirmDialog('确定删除食谱「' + r.name + '」吗？')) return;
+          state.recipes = state.recipes.filter(x => x.id !== delBtn.dataset.id);
+          save();
+          renderRecipes();
+          toast('已删除食谱：' + r.name);
+        }
+      });
+      ['recipe-modal', 'recipe-use-modal'].forEach(id => {
+        const ov = document.getElementById(id);
+        if (ov) ov.addEventListener('click', e => { if (e.target === ov) closeModal(id); });
+      });
+    }
+
     function renderAll() {
       renderToday();
       renderBody();
       renderTargetManagement(); renderGoalDataTable();
       renderFoodLibrary();
+      renderRecipes();
       renderExerciseLibrary();
       renderStats();
       renderProgress();
@@ -7956,6 +8363,7 @@
       setDefaultMealByTime();
       initDietRowSheet();
       setupFoodLibrary();
+      setupRecipes();
       setupExerciseLibrary();
       setupFoodReview();
       setupStatsTab();
