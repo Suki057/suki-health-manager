@@ -1401,7 +1401,7 @@
     .goal-auto-hint .gah-warn { color: #C0392B; font-weight: 700; }
     .met-anthropo .field input.auto-readonly:focus { outline: none; border-color: rgba(212, 163, 115, 0.32); box-shadow: none; }
     .radio-row { display: grid; gap: 10px; }
-    /* 性别 / 状态：两个标题并排一行，下面四个方框等宽同一行，方框比原来的性别方框小一号 */
+    /* 性别 / 是否记录运动：两个标题并排一行，下面四个方框等宽同一行（方框与状态框同款尺寸） */
     .metabolism-grid .met-gender-state { grid-column: 1 / -1; }
     .mgs-labels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
     .mgs-labels span { grid-column: span 2; font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: 0.01em; text-align: center; }
@@ -1410,12 +1410,13 @@
     .mgs-row .radio-chip input { width: 16px; height: 16px; margin: 0 0 4px; }
     .mgs-row .radio-chip span { font-size: 12px; line-height: 1.2; }
     .radio-row.gender-row { grid-template-columns: repeat(2, 78px); justify-content: start; }
-    /* 是否记录运动：标题居中在两框正上方，两框并排等宽 */
-    .metabolism-grid .met-exercise-field { grid-column: 1 / -1; }
-    .metabolism-grid label.exercise-label { display: block; text-align: center; margin-bottom: 6px; }
-    .radio-row.exercise-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .exercise-row .radio-chip { aspect-ratio: auto; height: 44px; padding: 6px 2px; font-size: 12.5px; }
-    .exercise-row .radio-chip input { width: 16px; height: 16px; margin: 0 0 4px; }
+    /* 状态：标题居中，下面四个选项框（减脂期/维持期/减重期/增肌减脂期）并排、尺寸与上面四个框一致 */
+    .metabolism-grid .met-phase-field { grid-column: 1 / -1; }
+    .metabolism-grid label.phase-label { display: block; text-align: center; margin-bottom: 6px; font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: 0.01em; }
+    .radio-row.phase-row { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .phase-row .radio-chip { aspect-ratio: auto; height: 54px; padding: 5px 2px; font-size: 12px; border-radius: 16px; }
+    .phase-row .radio-chip input { width: 16px; height: 16px; margin: 0 0 4px; }
+    .phase-row .radio-chip span { font-size: 12px; line-height: 1.2; }
     /* 活动量：2 列 × 2 行，每格宽度对齐「女性左 → 男性右」的 137px（137×2+7=281 刚好占满内容宽） */
     .radio-row.activity-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 7px; }
     /* 标题居中压在各自那一组方框上方 */
@@ -1972,11 +1973,11 @@
         </div>
       </div>
       <div class="panel" data-page-node-id="VYeCZFZvjXTeIapFySYb49">
-        <h2 data-page-node-id="JBN4ydwC03GdXJUkGvD1Gq">📊 体重档案</h2>
+        <h2 data-page-node-id="JBN4ydwC03GdXJUkGvD1Gq">📊 身体档案</h2>
         <div class="baseline-box" data-page-node-id="tTNz4H4Uj7g46TpUituANp">
           <details data-page-node-id="xSn10CNNIphp8U7k5JVfD7">
-            <summary data-page-node-id="oPAdr3AeUbSMiymTd2njUD">🎯 初始数据（基线）</summary>
-            <p class="hint" data-page-node-id="tuhNGiOl8cN6ELmewgjhVF">填写下面数据作为基线，用数据记录你管理期的身体变化🧘</p>
+            <summary data-page-node-id="oPAdr3AeUbSMiymTd2njUD">🎯 原始身体数据</summary>
+            <p class="hint" data-page-node-id="tuhNGiOl8cN6ELmewgjhVF">填写下面数据作为原始身体数据，用数据记录你管理期的身体变化🧘</p>
             <div class="form-grid" data-page-node-id="0AL9jYBHHxlcuXuLMlahRj">
               <div class="base-grid" data-page-node-id="baseGrid1">
                 <div class="base-row" data-page-node-id="baseRow1">
@@ -1995,7 +1996,7 @@
                 </div>
               </div>
               <div class="form-actions" data-page-node-id="2XrXbovYCmUQ5mSwqKvXMp">
-                <button type="button" class="btn secondary" id="base-save-btn" data-page-node-id="hH1ZlEgMax27LXdqKtGdrf">保存初始基线</button>
+                <button type="button" class="btn secondary" id="base-save-btn" data-page-node-id="hH1ZlEgMax27LXdqKtGdrf">保存初始数据</button>
               </div>
             </div>
             <p class="hint" id="base-hint" data-page-node-id="vCVZEIHpl8CHHdxvqcQCRG"></p>
@@ -2031,26 +2032,28 @@
           <div class="field month-field" data-page-node-id="gtAigRHWxpf4BQSphHA4eF"><label data-page-node-id="yFE5WwbVIYyFLn69RjYldd">测试生效年月</label><input type="month" id="metabolism-month" data-page-node-id="pccTH40TJIGvNtZpEKrK27" /></div>
           <div class="met-anthropo" data-page-node-id="metAnthropoRow">
             <div class="field" data-page-node-id="Sdj9INDm6MPu0Ke5vNAhd7"><label data-page-node-id="SPuHmD5Hfyq0jktLwLQISA">出生年份<span class="age-badge" id="met-age-badge" data-page-node-id="metAgeBadge"></span></label><select id="metabolism-birthyear" aria-label="选择出生年份" data-page-node-id="metBirthYear"></select></div>
-            <div class="field" data-page-node-id="gwyglJ194khs7aii6OIIFE"><label data-page-node-id="CBHRt5PEjuy25pBduqL9bh">体重「kg」<span class="auto-badge" data-page-node-id="metWeightAuto">自动</span></label><input type="number" id="metabolism-weight" min="1" step="0.1" class="auto-readonly" readonly title="自动读取：首月取「初始数据（基线）」的体重，之后取上个月最后一次记录的体重" data-page-node-id="8e2BGSHSBSpl21Zc6cna9G" /></div>
+            <div class="field" data-page-node-id="gwyglJ194khs7aii6OIIFE"><label data-page-node-id="CBHRt5PEjuy25pBduqL9bh">体重「kg」<span class="auto-badge" data-page-node-id="metWeightAuto">自动</span></label><input type="number" id="metabolism-weight" min="1" step="0.1" class="auto-readonly" readonly title="自动读取：按目标推进——取「上一个目标」达成/未达成时最后记录的体重；无上一个目标时取该月之前最后一次记录，再退回原始身体数据" data-page-node-id="8e2BGSHSBSpl21Zc6cna9G" /></div>
             <div class="field" data-page-node-id="mJSxqe1Q1tdEg84BpaYCvb"><label data-page-node-id="PXkPZIPCbx5vXWpk2SlsOm">身高「cm」</label><input type="number" id="metabolism-height" min="1" step="0.1" placeholder="如 165" data-page-node-id="u6eQVEIPEHbpcYMrRQNePc" /></div>
           </div>
           <div class="met-gender-state" data-page-node-id="metGenderState">
             <div class="mgs-labels" data-page-node-id="mgsLabels">
               <span data-page-node-id="mgsLabelGender">性别</span>
-              <span data-page-node-id="mgsLabelPhase">状态</span>
+              <span data-page-node-id="mgsLabelExercise">是否记录运动</span>
             </div>
             <div class="mgs-row" data-page-node-id="mgsRow">
               <label class="radio-chip" data-page-node-id="tiSZfGAUY8BTnRDY9Zubil"><input type="radio" name="metabolism-gender" value="female" checked data-page-node-id="JbrWRE4Rp9kyeitEFdGAJq"><span data-page-node-id="a96HqtztjRTbRbyojBsCIc">女性</span></label>
               <label class="radio-chip" data-page-node-id="6CPMYPG0AL4Mgu7DVCFkXh"><input type="radio" name="metabolism-gender" value="male" data-page-node-id="2FF85v12z3AEsG5EMNt3FX"><span data-page-node-id="YQwxihpPaieNwgdxNUx8N2">男性</span></label>
-              <label class="radio-chip" data-page-node-id="metPhaseFatloss"><input type="radio" name="metabolism-phase" value="fatloss" checked data-page-node-id="metPhaseFatlossI"><span data-page-node-id="metPhaseFatlossS">减脂期</span></label>
-              <label class="radio-chip" data-page-node-id="metPhaseMaintain"><input type="radio" name="metabolism-phase" value="maintain" data-page-node-id="metPhaseMaintainI"><span data-page-node-id="metPhaseMaintainS">维持期</span></label>
-            </div>
-          </div>
-          <div class="field full-width met-exercise-field" data-page-node-id="metExerciseField">
-            <label class="exercise-label" data-page-node-id="metExerciseLabel">是否记录运动</label>
-            <div class="radio-row exercise-row" data-page-node-id="metExerciseRow">
               <label class="radio-chip" data-page-node-id="metExerciseYesL"><input type="radio" name="metabolism-record-exercise" value="yes" data-page-node-id="metExerciseYes"><span data-page-node-id="metExerciseYesT">是</span></label>
               <label class="radio-chip" data-page-node-id="metExerciseNoL"><input type="radio" name="metabolism-record-exercise" value="no" checked data-page-node-id="metExerciseNo"><span data-page-node-id="metExerciseNoT">否</span></label>
+            </div>
+          </div>
+          <div class="field full-width met-phase-field" data-page-node-id="metPhaseField">
+            <label class="phase-label" data-page-node-id="metPhaseLabel">状态</label>
+            <div class="radio-row phase-row" data-page-node-id="metPhaseRow">
+              <label class="radio-chip" data-page-node-id="metPhaseFatloss"><input type="radio" name="metabolism-phase" value="fatloss" checked data-page-node-id="metPhaseFatlossI"><span data-page-node-id="metPhaseFatlossS">减脂期</span></label>
+              <label class="radio-chip" data-page-node-id="metPhaseMaintain"><input type="radio" name="metabolism-phase" value="maintain" data-page-node-id="metPhaseMaintainI"><span data-page-node-id="metPhaseMaintainS">维持期</span></label>
+              <label class="radio-chip" data-page-node-id="metPhaseCut"><input type="radio" name="metabolism-phase" value="cut" data-page-node-id="metPhaseCutI"><span data-page-node-id="metPhaseCutS">减重期</span></label>
+              <label class="radio-chip" data-page-node-id="metPhaseRecomp"><input type="radio" name="metabolism-phase" value="recomp" data-page-node-id="metPhaseRecompI"><span data-page-node-id="metPhaseRecompS">增肌减脂期</span></label>
             </div>
           </div>
           <div class="field full-width" data-page-node-id="B25iOBbVfWUUrgTzTGNUD6"><label class="activity-label" data-page-node-id="ROPBxK1PVkAEgIDdkfDiFw">日常活动量</label>
@@ -3376,10 +3379,10 @@
       const units = { weight: 'kg', bodyFat: '%', calf: 'cm', thigh: 'cm', waist: 'cm', hip: 'cm', bicep: 'cm', chest: 'cm' };
       const parts = [];
       for (const k in b) parts.push(labels[k] + ' ' + formatNum(b[k]) + units[k]);
-      document.getElementById('base-hint').textContent = '初始基线已保存：' + parts.join('，') + '。';
+      document.getElementById('base-hint').textContent = '初始数据已保存：' + parts.join('，') + '。';
       // 代谢测试的体重自动读取，基线改了要跟着变
       refreshMetabolismWeight();
-      toast('初始基线已保存');
+      toast('初始数据已保存');
     }
 
     function renderBaseline() {
@@ -3427,8 +3430,9 @@
       if (state.goals.targetBodyFat) parts.push('目标体脂 ' + formatNum(state.goals.targetBodyFat) + '%');
       const hint = document.getElementById('target-hint');
       if (hint) hint.textContent = '目标管理已保存：' + parts.join('，') + '。';
-      // 目标体重/体脂变了 → 摄入需求跟着重算
+      // 目标体重/体脂变了 → 摄入需求和代谢测试体重（按目标推进）都跟着重算
       refreshAutoGoals();
+      refreshMetabolismWeight();
       toast('目标管理已保存，已新增一条数据表记录');
     }
     function renderTargetManagement() {
@@ -3708,6 +3712,7 @@
       }
       save();
       renderTargetManagement(); renderGoalDataTable(); renderSplash();
+      refreshMetabolismWeight();
       toast('目标数据已移入回收站');
     }
 
@@ -7206,7 +7211,7 @@
         if (!age || !weight || !height) {
           document.getElementById(ids.bmr).textContent = '--';
           document.getElementById(ids.tdee).textContent = '--';
-          // 状态（减脂期 / 维持期）不依赖 BMR，单独存下；后面用于蛋白质摄入区间计算
+          // 状态（减脂期 / 维持期 / 减重期 / 增肌减脂期）不依赖 BMR，单独存下；后面用于蛋白质摄入区间计算
           if (!state.metabolismByMonth) state.metabolismByMonth = {};
           if (!state.metabolismByMonth[ym]) state.metabolismByMonth[ym] = {};
           state.metabolismByMonth[ym].phase = phase;
@@ -7281,7 +7286,7 @@
         let birthYear = m.birthYear;
         if (!birthYear && m.age) birthYear = new Date().getFullYear() - Number(m.age);
         inputs.birthyear.value = birthYear ? String(birthYear) : '';
-        // 体重：只读 + 自动读取（首月取基线，之后取上个月最后一次记录的体重），不再沿用旧存档
+        // 体重：只读 + 自动读取（按目标推进取「上一个目标」最后体重，回退取基线/既往记录），不再沿用旧存档
         const autoW = getMetabolismAutoWeight(ym);
         inputs.weight.value = (autoW === null || autoW === undefined) ? '' : autoW;
         if (m.height !== undefined) inputs.height.value = m.height;
@@ -7299,8 +7304,35 @@
     }
 
     // 代谢测试的体重：自动读取、不允许手动输入
-    // 规则：① 该月之前（上个月及更早）最后一次录入的体重；② 没有则用「初始数据（基线）」的体重；
-    //      ③ 再没有则用该月内第一条体重记录；④ 都没有取全部记录里最新的一条；⑤ 都没有则为空
+    // 新规则（目标推进）：取「上一个目标」周期内最后一条体重记录——无论该目标是达成还是未达成，
+    //   都用它在目标达成日之前（含当日）最后一次记录的体重作为本月代谢测试的测算基数。
+    //   上一个目标 = 当前生效目标（本月最靠后 / 最近未来 / 最后一条目标）按达成日期排序的前一条。
+    // 回退规则：① 该月之前最后一次录入的体重；② 原始身体数据的体重；③ 该月内第一条；④ 全部最新一条
+    function getPrevGoalRecordedWeight(ym, weightDays) {
+      const hist = Array.isArray(state.goalHistory) ? state.goalHistory : [];
+      const valid = hist.map((it, i) => ({ it, i }))
+        .filter(o => o.it && o.it.targetDate)
+        .sort((a, b) => String(a.it.targetDate).localeCompare(String(b.it.targetDate)));
+      if (valid.length < 2 || !weightDays.length) return null;
+      // 当前生效目标：优先本月日期最靠后的一条；本月没有则取最近的未来目标；再没有取最后一条
+      const inMonth = valid.filter(o => String(o.it.targetDate).slice(0, 7) === ym);
+      let activePos;
+      if (inMonth.length) activePos = valid.indexOf(inMonth[inMonth.length - 1]);
+      else {
+        const future = valid.filter(o => String(o.it.targetDate).slice(0, 7) > ym);
+        activePos = future.length ? valid.indexOf(future[0]) : valid.length - 1;
+      }
+      if (activePos <= 0) return null; // 没有「上一个目标」
+      const prev = valid[activePos - 1];
+      const prevDate = String(prev.it.targetDate);
+      const periodStart = activePos >= 2 ? String(valid[activePos - 2].it.targetDate) : null;
+      // 上一个目标周期内最后一条体重（含达成当日，达成/未达成都算）
+      const inPeriod = weightDays.filter(d => d <= prevDate && (!periodStart || d > periodStart));
+      const pick = inPeriod.length ? inPeriod : weightDays.filter(d => d <= prevDate);
+      if (!pick.length) return null;
+      const w = parseFloat(state.logs[pick[pick.length - 1]].body.weight);
+      return (!Number.isNaN(w) && w > 0) ? w : null;
+    }
     function getMetabolismAutoWeight(ym) {
       ym = ym || getCurrentMetabolismMonth();
       const limit = ym + '-01';
@@ -7312,10 +7344,16 @@
           return !Number.isNaN(w) && w > 0;
         })
         .sort();
+      // ① 目标推进：上一个目标记录的最后体重
+      const goalW = getPrevGoalRecordedWeight(ym, weightDays);
+      if (goalW !== null) return goalW;
+      // ② 该月之前（上个月及更早）最后一次录入的体重
       const before = weightDays.filter(d => d < limit);
       if (before.length) return parseFloat(state.logs[before[before.length - 1]].body.weight);
+      // ③ 原始身体数据的体重
       const base = parseFloat(state.baseline && state.baseline.weight);
       if (!Number.isNaN(base) && base > 0) return base;
+      // ④ 该月内第一条；⑤ 全部记录里最新一条
       const inMonth = weightDays.filter(d => d.slice(0, 7) === ym);
       if (inMonth.length) return parseFloat(state.logs[inMonth[0]].body.weight);
       if (weightDays.length) return parseFloat(state.logs[weightDays[weightDays.length - 1]].body.weight);

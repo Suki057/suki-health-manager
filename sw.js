@@ -1,5 +1,5 @@
 // Service Worker —— 让 PWA 可离线、可“添加到主屏幕”
-const CACHE = 'diet-tracker-v220';
+const CACHE = 'diet-tracker-v221';
 const ASSETS = [
   './',
   './index.html',
